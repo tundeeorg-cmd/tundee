@@ -55,6 +55,9 @@ export default defineConfig({
       // Shows the age + consent step, as in production. The spec answers "ยังไม่ถึง",
       // so /api/start/randomize is never called.
       ANON_RANDOMIZATION: 'on',
+      // The fake user is the admin, so the admin import test can open /admin.
+      // A placeholder address on a reserved domain, not a real account.
+      NEXT_PUBLIC_ADMIN_EMAIL: 'e2e@example.test',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   }],

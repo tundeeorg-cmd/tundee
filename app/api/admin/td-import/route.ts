@@ -13,8 +13,15 @@
  * the incoming row does not, we preserve the DB's curated name/funder/verification
  * fields. Dates and status always come fresh from the sheet on every import.
  *
- * Body:    { rows: TdImportRow[] }
- * Response: { inserted, updated, skipped, protected, errors }
+ * Called once per batch (lib/tdScholarships/importBatches.ts): Vercel refuses request
+ * bodies over 4.5 MB, so a whole sheet in one request failed with a plain-text 413.
+ * Each batch is self-contained and idempotent: rows are upserted by scholarship_id,
+ * every row's gate depends only on that row and today's date, and the cache
+ * revalidation at the end is idempotent too, so batches can be retried freely.
+ *
+ * Body:     { rows: TdImportRow[], columns: string[], batch?: { index, total } }
+ * Response: { inserted, updated, skipped, protected, errors: { rowNum, scholarship_id, reason }[] }
+ * Errors:   always JSON, { error, details? }, with 400 / 401 / 413 / 500 / 502.
  */
 
 export const runtime = 'nodejs';
@@ -27,6 +34,16 @@ import { parseDeadline, isUnqualifiedRolling } from '@/lib/tdScholarships/deadli
 import { isDisplayable, bangkokMidnight } from '@/lib/tdScholarships/displayGate';
 import { chunk } from '@/lib/supabase/fetchAll';
 import { revalidateBrowseList } from '@/lib/tdScholarships/browseList';
+import { checkImportColumns } from '@/lib/tdScholarships/importEngine';
+
+/** Far above what the client sends (300 rows); refuses a whole sheet in one request. */
+const MAX_ROWS_PER_REQUEST = 1000;
+
+type RowError = { rowNum: number | null; scholarship_id: string | null; reason: string };
+
+function fail(status: number, error: string, details?: unknown, extra: Record<string, unknown> = {}) {
+  return NextResponse.json({ error, ...(details === undefined ? {} : { details }), ...extra }, { status });
+}
 
 function fmtErr(err: unknown): string {
   if (!err) return 'Unknown error';
@@ -41,7 +58,7 @@ export async function POST(request: NextRequest) {
     const serviceKey  = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     if (!supabaseUrl || !serviceKey) {
-      return NextResponse.json({ error: 'Server configuration error: missing env vars' }, { status: 500 });
+      return fail(500, 'Server configuration error', 'missing Supabase env vars');
     }
 
     // Admin auth
@@ -53,19 +70,49 @@ export async function POST(request: NextRequest) {
     } catch { /* ignore */ }
     const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL;
     if (!session || !adminEmail || session.user.email !== adminEmail) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return fail(401, 'Unauthorized', 'Sign in again as the admin account.');
     }
 
-    let body: { rows: TdImportRow[] };
+    let body: { rows?: unknown; columns?: unknown };
     try {
       body = await request.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+    } catch (e) {
+      return fail(400, 'Invalid JSON', e instanceof Error ? e.message : String(e));
+    }
+    if (!body || typeof body !== 'object') return fail(400, 'Invalid body', 'expected { rows, columns }');
+
+    const { rows: rawRows, columns } = body;
+    if (!Array.isArray(rawRows)) return fail(400, 'Invalid body', '`rows` must be an array');
+    if (rawRows.length > MAX_ROWS_PER_REQUEST) {
+      return fail(413, 'Too many rows in one request', `${rawRows.length} rows; send at most ${MAX_ROWS_PER_REQUEST} per batch`);
     }
 
-    const { rows } = body;
-    if (!Array.isArray(rows) || rows.length === 0) {
-      return NextResponse.json({ inserted: 0, updated: 0, skipped: 0, protected: 0, errors: [] });
+    // Re-check the sheet's columns here, not only in the browser preview: a missing
+    // column would be written as null over every row this import updates.
+    if (!Array.isArray(columns)) {
+      return fail(400, 'Missing column list', '`columns` (the sheet header row) is required');
+    }
+    const columnCheck = checkImportColumns(columns);
+    if (columnCheck.missing.length > 0) {
+      return fail(400, 'Missing columns', `The sheet has no ${columnCheck.missing.join(', ')} column${columnCheck.missing.length > 1 ? 's' : ''}.`, {
+        missingColumns: columnCheck.missing,
+        unknownColumns: columnCheck.unknown,
+      });
+    }
+
+    // A row the route cannot even identify is reported, not thrown on.
+    const errors: RowError[] = [];
+    const rows: TdImportRow[] = [];
+    for (const r of rawRows as Partial<TdImportRow>[]) {
+      const id = typeof r?.scholarship_id === 'string' ? r.scholarship_id.trim() : '';
+      if (!r || typeof r !== 'object' || !id) {
+        errors.push({ rowNum: typeof r?.rowNum === 'number' ? r.rowNum : null, scholarship_id: null, reason: 'Missing Scholarship ID' });
+        continue;
+      }
+      rows.push({ ...(r as TdImportRow), scholarship_id: id });
+    }
+    if (rows.length === 0) {
+      return NextResponse.json({ inserted: 0, updated: 0, skipped: 0, protected: 0, errors, unknownColumns: columnCheck.unknown });
     }
 
     const adminClient = createClient(supabaseUrl, serviceKey, {
@@ -75,10 +122,9 @@ export async function POST(request: NextRequest) {
     const todayBkk = bangkokMidnight();
     const toUpsert  = rows.filter(r => r.action !== 'skip');
     const skipped   = rows.length - toUpsert.length;
-    const errors: string[] = [];
 
     if (toUpsert.length === 0) {
-      return NextResponse.json({ inserted: 0, updated: 0, skipped, protected: 0, errors: [] });
+      return NextResponse.json({ inserted: 0, updated: 0, skipped, protected: 0, errors });
     }
 
     type ExistingRow = {
@@ -116,10 +162,7 @@ export async function POST(request: NextRequest) {
         .in('scholarship_id', idChunk);
 
       if (error) {
-        return NextResponse.json(
-          { ok: false, error: `existing-row lookup failed, import aborted: ${error.message}` },
-          { status: 502 },
-        );
+        return fail(502, 'Existing-row lookup failed; nothing in this batch was written', error.message);
       }
       existingRows.push(...((data ?? []) as unknown as ExistingRow[]));
     }
@@ -133,6 +176,7 @@ export async function POST(request: NextRequest) {
     }
 
     const payloads: Record<string, unknown>[] = [];
+    const rowNumById = new Map(toUpsert.map(r => [r.scholarship_id, r.rowNum ?? null] as const));
     let protectedCount = 0;
 
     for (const row of toUpsert) {
@@ -242,25 +286,39 @@ export async function POST(request: NextRequest) {
           updated_at:               new Date().toISOString(),
         });
       } catch (err) {
-        errors.push(`Row ${row.rowNum} (${row.scholarship_id}): ${fmtErr(err)}`);
+        errors.push({ rowNum: row.rowNum ?? null, scholarship_id: row.scholarship_id, reason: fmtErr(err) });
       }
     }
 
+    // One statement for the batch. If Postgres rejects it (one bad value fails the
+    // whole statement), retry row by row so the error names the row and the rest of
+    // the batch is still written. If the first few single rows fail too, the problem
+    // is not a row (database down, permissions): report the batch as failed.
+    let written = payloads;
     if (payloads.length > 0) {
       const { error } = await adminClient
         .from('td_scholarships')
         .upsert(payloads, { onConflict: 'scholarship_id' });
 
       if (error) {
-        console.error('[td-import] bulk upsert error:', error);
-        errors.push(`Bulk upsert error: ${fmtErr(error)}`);
-        return NextResponse.json({ inserted: 0, updated: 0, skipped, protected: 0, errors }, { status: 500 });
+        console.error('[td-import] batch upsert error, retrying row by row:', error);
+        written = [];
+        let consecutiveFailures = 0;
+        for (const p of payloads) {
+          const one = await adminClient.from('td_scholarships').upsert([p], { onConflict: 'scholarship_id' });
+          if (!one.error) { written.push(p); consecutiveFailures = 0; continue; }
+          const id = p.scholarship_id as string;
+          errors.push({ rowNum: rowNumById.get(id) ?? null, scholarship_id: id, reason: fmtErr(one.error) });
+          if (written.length === 0 && ++consecutiveFailures >= 3) {
+            return fail(502, 'Database rejected the batch; nothing in it was written', fmtErr(error), { errors: [] });
+          }
+        }
       }
     }
 
     let inserted = 0;
     let updated  = 0;
-    for (const p of payloads) {
+    for (const p of written) {
       if (existingIds.has(p.scholarship_id as string)) updated++;
       else inserted++;
     }
@@ -270,12 +328,12 @@ export async function POST(request: NextRequest) {
       'skipped:', skipped, 'protected:', protectedCount, 'errors:', errors.length,
     );
     // The public /scholarships list is cached; show this change there now.
-    revalidateBrowseList();
-    return NextResponse.json({ inserted, updated, skipped, protected: protectedCount, errors });
+    if (written.length > 0) revalidateBrowseList();
+    return NextResponse.json({ inserted, updated, skipped, protected: protectedCount, errors, unknownColumns: columnCheck.unknown });
 
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error('[td-import] Unhandled error:', err);
-    return NextResponse.json({ inserted: 0, updated: 0, skipped: 0, protected: 0, errors: [`Server error: ${msg}`] }, { status: 500 });
+    return fail(500, 'Server error', msg);
   }
 }
