@@ -32,6 +32,7 @@ import { parseImportFile, type ImportParseResult, type ParsedRow, type ConflictR
 import { executeImport, type ImportProgress } from '@/lib/admin/importActions';
 import { checkDeleteSafe } from '@/lib/admin/deleteProtection';
 import { parseTdImportFile } from '@/lib/tdScholarships/importEngine';
+import { makeBatches, runImportBatches, mergeRetry, importOutcome, type ImportTotals } from '@/lib/tdScholarships/importBatches';
 import type { TdImportReport, TdImportRow, TdScholarship } from '@/lib/tdScholarships/types';
 
 // ── CHANGE THIS to match NEXT_PUBLIC_ADMIN_EMAIL in your .env.local ──────────
@@ -273,7 +274,8 @@ export default function AdminPage() {
   const [tdParsing,        setTdParsing]        = useState(false);
   const [tdReport,         setTdReport]         = useState<TdImportReport | null>(null);
   const [tdImporting,      setTdImporting]      = useState(false);
-  const [tdImportResult,   setTdImportResult]   = useState<{ inserted: number; updated: number; skipped: number; protected: number; errors: string[] } | null>(null);
+  const [tdImportResult,   setTdImportResult]   = useState<ImportTotals | null>(null);
+  const [tdImportProgress, setTdImportProgress] = useState<{ done: number; total: number; index: number } | null>(null);
   const [tdImportError,    setTdImportError]    = useState('');
 
   // ── Verification workflow state ───────────────────────────────────────────
@@ -550,28 +552,45 @@ export default function AdminPage() {
     }
   }
 
+  // Rows go in batches (lib/tdScholarships/importBatches.ts): one request for the
+  // whole sheet hit Vercel's 4.5 MB body limit and came back as a plain-text 413.
+  const postTdBatch = (body: unknown) => fetch('/api/admin/td-import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
   async function handleTdImport() {
-    if (!tdReport) return;
+    if (!tdReport || tdReport.missingColumns.length > 0) return;
     setTdImporting(true);
     setTdImportResult(null);
     try {
-      const res = await fetch('/api/admin/td-import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rows: tdReport.rows }),
-      });
-      const json = await res.json();
-      setTdImportResult({
-        inserted:  json.inserted  ?? 0,
-        updated:   json.updated   ?? 0,
-        skipped:   json.skipped   ?? 0,
-        protected: json.protected ?? 0,
-        errors:    Array.isArray(json.errors) ? json.errors : (json.error ? [String(json.error)] : ['Unknown server error']),
-      });
-    } catch (e) {
-      setTdImportResult({ inserted: 0, updated: 0, skipped: 0, protected: 0, errors: [String(e)] });
+      // Rows the preview already skipped stay here; they are counted, not sent.
+      const toSend = tdReport.rows.filter((r: TdImportRow) => r.action !== 'skip');
+      const batches = makeBatches(toSend);
+      setTdImportProgress({ done: 0, total: batches.length, index: 1 });
+      const totals = await runImportBatches(batches, tdReport.headers, postTdBatch,
+        (done, total, index) => setTdImportProgress({ done, total, index }));
+      totals.skipped += tdReport.rows.length - toSend.length;
+      setTdImportResult(totals);
     } finally {
       setTdImporting(false);
+      setTdImportProgress(null);
+    }
+  }
+
+  async function retryTdFailedBatches() {
+    if (!tdReport || !tdImportResult || tdImportResult.failedBatches.length === 0) return;
+    setTdImporting(true);
+    try {
+      const failed = tdImportResult.failedBatches.map(f => ({ index: f.index, rows: f.rows }));
+      setTdImportProgress({ done: 0, total: failed.length, index: failed[0].index });
+      const retry = await runImportBatches(failed, tdReport.headers, postTdBatch,
+        (done, total, index) => setTdImportProgress({ done, total, index }), tdImportResult.totalBatches);
+      setTdImportResult(mergeRetry(tdImportResult, retry));
+    } finally {
+      setTdImporting(false);
+      setTdImportProgress(null);
     }
   }
 
@@ -579,6 +598,7 @@ export default function AdminPage() {
     setTdImportFile(null);
     setTdReport(null);
     setTdImportResult(null);
+    setTdImportProgress(null);
     setTdImportError('');
   }
 
@@ -1909,6 +1929,19 @@ export default function AdminPage() {
                     ))}
                   </div>
 
+                  {tdReport.missingColumns.length > 0 && (
+                    <div className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 rounded-lg px-3 py-2">
+                      ❌ <strong>Missing columns:</strong> {tdReport.missingColumns.join(', ')}.
+                      <span className="block text-xs mt-1">Import is blocked: these fields would be blanked on every scholarship the sheet updates. Add the columns (they may be empty) and choose the file again.</span>
+                    </div>
+                  )}
+
+                  {tdReport.unknownColumns.length > 0 && (
+                    <p className="text-xs text-amber-700 bg-amber-50 dark:bg-amber-900/20 rounded-lg px-3 py-2">
+                      ⚠️ Columns not recognised (ignored): {tdReport.unknownColumns.join(', ')}
+                    </p>
+                  )}
+
                   {tdReport.duplicateIds.length > 0 && (
                     <p className="text-xs text-amber-700 bg-amber-50 dark:bg-amber-900/20 rounded-lg px-3 py-2">
                       ⚠️ Duplicate IDs in file (first occurrence kept): {tdReport.duplicateIds.join(', ')}
@@ -1933,43 +1966,86 @@ export default function AdminPage() {
                   <div className="flex gap-3 flex-wrap">
                     <button
                       onClick={handleTdImport}
-                      disabled={tdImporting || tdReport.willInsert === 0}
+                      disabled={tdImporting || tdReport.willInsert === 0 || tdReport.missingColumns.length > 0}
                       className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#2E6BE6] hover:bg-[#1E57CC] text-white text-sm font-semibold transition-colors disabled:opacity-40"
                     >
                       {tdImporting ? <Spinner size={4} /> : '✅'} Import {tdReport.willInsert} rows to database
                     </button>
-                    <button onClick={resetTdImport} className="px-4 py-3 rounded-xl border border-[#E5E5EA] text-sm text-[#6E6E73] hover:border-[#2E6BE6] transition-colors">
+                    <button onClick={resetTdImport} disabled={tdImporting} className="px-4 py-3 rounded-xl border border-[#E5E5EA] text-sm text-[#6E6E73] hover:border-[#2E6BE6] transition-colors disabled:opacity-40">
                       ← Choose another file
                     </button>
                   </div>
+                  {tdImportProgress && <TdImportProgressBar {...tdImportProgress} />}
                 </div>
               )}
 
-              {tdImportResult && (
+              {tdImportResult && (() => {
+                const outcome = importOutcome(tdImportResult);
+                const head = outcome === 'complete'
+                  ? { icon: '✅', title: 'Import complete', tone: 'text-[#1D1D1F] dark:text-white' }
+                  : outcome === 'partial'
+                    ? { icon: '⚠️', title: 'Completed with errors', tone: 'text-amber-700 dark:text-amber-300' }
+                    : { icon: '❌', title: 'Import failed', tone: 'text-red-700 dark:text-red-300' };
+                return (
                 <div className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl">✅</span>
+                  <div className="flex items-center gap-3" role="status">
+                    <span className="text-2xl" aria-hidden>{head.icon}</span>
                     <div>
-                      <h3 className="font-semibold text-[#1D1D1F] dark:text-white">Import complete</h3>
-                      <p className="text-sm text-[#6E6E73]">
+                      <h3 className={`font-semibold ${head.tone}`}>{head.title}</h3>
+                      <p className="text-sm text-[#6E6E73] dark:text-[#A1A1A6]">
                         {tdImportResult.inserted} inserted · {tdImportResult.updated} updated · {tdImportResult.skipped} skipped
                         {tdImportResult.protected > 0 && <> · <span className="text-amber-600 font-medium">{tdImportResult.protected} verified rows kept</span></>}
-                        {' · '}{tdImportResult.errors.length} errors
+                        {' · '}{tdImportResult.errors.length} row errors
+                        {tdImportResult.totalBatches > 1 && <> · {tdImportResult.totalBatches - tdImportResult.failedBatches.length}/{tdImportResult.totalBatches} batches</>}
                       </p>
                     </div>
                   </div>
-                  {tdImportResult.errors.length > 0 && (
-                    <div className="bg-red-50 dark:bg-red-900/20 rounded-xl p-4 space-y-1">
-                      {tdImportResult.errors.map((e, i) => (
-                        <p key={i} className="text-xs text-red-600">{e}</p>
-                      ))}
+
+                  {tdImportResult.failedBatches.length > 0 && (
+                    <div className="bg-red-50 dark:bg-red-900/20 rounded-xl p-4 space-y-2">
+                      <p className="text-sm font-semibold text-red-700 dark:text-red-300">
+                        {tdImportResult.failedBatches.length} batch{tdImportResult.failedBatches.length > 1 ? 'es' : ''} not imported ({tdImportResult.failedBatches.reduce((n, f) => n + f.rows.length, 0)} rows)
+                      </p>
+                      <ul className="space-y-0.5">
+                        {tdImportResult.failedBatches.map(f => (
+                          <li key={f.index} className="text-xs text-red-700 dark:text-red-300">
+                            Batch {f.index}/{tdImportResult.totalBatches} (rows {f.rows[0]?.rowNum}–{f.rows[f.rows.length - 1]?.rowNum}): {f.message}
+                          </li>
+                        ))}
+                      </ul>
+                      <button
+                        onClick={retryTdFailedBatches}
+                        disabled={tdImporting}
+                        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2E6BE6] hover:bg-[#1E57CC] text-white text-sm font-semibold disabled:opacity-40"
+                      >
+                        {tdImporting ? <Spinner size={4} /> : '↻'} Retry failed batches
+                      </button>
+                      {tdImportProgress && <TdImportProgressBar {...tdImportProgress} />}
                     </div>
                   )}
-                  <button onClick={resetTdImport} className="text-sm text-[#2E6BE6] hover:underline">
+
+                  {tdImportResult.errors.length > 0 && (
+                    <details open={tdImportResult.errors.length <= 20} className="bg-red-50 dark:bg-red-900/20 rounded-xl p-4">
+                      <summary className="text-sm font-semibold text-red-700 dark:text-red-300 cursor-pointer">
+                        Row errors ({tdImportResult.errors.length})
+                      </summary>
+                      <ul className="mt-2 space-y-0.5">
+                        {tdImportResult.errors.map((e, i) => (
+                          <li key={i} className="text-xs text-red-700 dark:text-red-300">
+                            {e.rowNum !== null && <>Row {e.rowNum} · </>}
+                            {e.scholarship_id && <strong>{e.scholarship_id}</strong>}
+                            {(e.rowNum !== null || e.scholarship_id) && ': '}{e.reason}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  <button onClick={resetTdImport} disabled={tdImporting} className="text-sm text-[#2E6BE6] hover:underline disabled:opacity-40">
                     ← Import another file
                   </button>
                 </div>
-              )}
+                );
+              })()}
             </div>
           </div>
         )}
@@ -2588,6 +2664,20 @@ function ImportPreviewTable({ rows }: { rows: ParsedRow[] }) {
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function TdImportProgressBar({ done, total, index }: { done: number; total: number; index: number }) {
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  return (
+    <div className="space-y-1" aria-live="polite">
+      <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
+        {done < total ? `Batch ${index}/${total}…` : `${total}/${total} batches sent`}
+      </p>
+      <div className="h-2 rounded-full bg-[#E5E5EA] dark:bg-[#3A3A3C] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+        <div className="h-full bg-[#2E6BE6] transition-all" style={{ width: `${pct}%` }} />
+      </div>
     </div>
   );
 }

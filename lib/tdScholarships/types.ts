@@ -199,4 +199,10 @@ export interface TdImportReport {
   willUpdate: number;
   willSkip: number;
   duplicateIds: string[];
+  /** The sheet's header row; sent with every import batch so the API re-checks it. */
+  headers: string[];
+  /** Expected columns the sheet lacks. Non-empty ⇒ the import is blocked. */
+  missingColumns: string[];
+  /** Headers the parser ignores. */
+  unknownColumns: string[];
 }

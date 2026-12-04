@@ -10,7 +10,9 @@
  *   - auth: GET /auth/v1/user, POST /auth/v1/token, POST /auth/v1/logout
  *   - rest: td_scholarships (fixture rows), profiles (a new, empty profile),
  *           rpc get_public_scholarship_stats, anything else → empty
- *   - writes (POST/PATCH/DELETE) are accepted and discarded
+ *   - writes (POST/PATCH/DELETE) are accepted and discarded, except an upsert into
+ *     td_scholarships containing an id with "REJECT" in it, which fails like a bad
+ *     value does in Postgres (admin import test: one bad row in a batch)
  *
  * No real account, no network, nothing persisted. Plain Node, no dependencies.
  * Usage: node e2e/fake-supabase.mjs   (port from FAKE_SUPABASE_PORT, default 54329)
@@ -154,6 +156,21 @@ createServer((req, res) => {
   }
   if (path.startsWith('/rest/v1/rpc/')) return send(res, 200, null);
 
+  if (req.method === 'POST' && path === '/rest/v1/td_scholarships') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      let rows = [];
+      try { rows = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { /* empty */ }
+      const bad = (Array.isArray(rows) ? rows : [rows]).find((r) => String(r?.scholarship_id ?? '').includes('REJECT'));
+      if (bad) {
+        return send(res, 400, { code: '22P02', details: null, hint: null, message: `invalid input syntax for type integer: "${bad.scholarship_id}"` });
+      }
+      send(res, 201, []);
+    });
+    return;
+  }
+
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     // Writes are accepted and thrown away.
     req.resume();
@@ -163,7 +180,12 @@ createServer((req, res) => {
   const table = path.replace('/rest/v1/', '');
   if (table === 'td_scholarships') {
     const id = url.searchParams.get('scholarship_id');
-    const rows = id?.startsWith('eq.') ? SCHOLARSHIPS.filter((s) => s.scholarship_id === id.slice(3)) : SCHOLARSHIPS;
+    let rows = SCHOLARSHIPS;
+    if (id?.startsWith('eq.')) rows = SCHOLARSHIPS.filter((s) => s.scholarship_id === id.slice(3));
+    else if (id?.startsWith('in.(')) {
+      const ids = new Set(id.slice(4, -1).split(',').map((v) => v.replace(/^"|"$/g, '')));
+      rows = SCHOLARSHIPS.filter((s) => ids.has(s.scholarship_id));
+    }
     const limit = Number(url.searchParams.get('limit') ?? NaN);
     return sendRows(req, res, Number.isFinite(limit) ? rows.slice(0, limit) : rows);
   }

@@ -69,6 +69,78 @@ function buildReverseMap(): Map<string, string> {
 }
 const REVERSE = buildReverseMap();
 
+// ── Column validation ────────────────────────────────────────────────────────
+//
+// The 30 columns of the master sheet, with the header the admin page lists. A
+// missing column is not harmless: the upsert writes every field, so a sheet without
+// "Notes" would blank the notes of every scholarship it updates. Missing columns
+// therefore block the import (in the preview and again in the API route). Unknown
+// columns are ignored by the parser, so they are reported as a warning only.
+
+export const EXPECTED_COLUMNS: ReadonlyArray<readonly [field: string, label: string]> = [
+  ['scholarship_id', 'Scholarship ID'],
+  ['scholarship_name_en', 'Scholarship Name (EN)'],
+  ['scholarship_name_th', 'Scholarship Name (TH)'],
+  ['funder_en', 'Funder (EN)'],
+  ['funder_th', 'Funder (TH)'],
+  ['funder_type', 'Funder Type'],
+  ['level', 'Level'],
+  ['field_of_study', 'Field of Study'],
+  ['award_value_tier', 'Award Value Tier'],
+  ['award_amount_thb_numeric', 'Award Amount (THB) Numeric'],
+  ['award_type', 'Award Type'],
+  ['renewable', 'Renewable (Y/N)'],
+  ['bond_obligation', 'Bond/Obligation (Y/N)'],
+  ['region_eligibility', 'Region Eligibility'],
+  ['targets_low_income', 'Targets Low-Income (Y/N)'],
+  ['welfare_card_priority', 'Welfare Card Priority (Y/N)'],
+  ['income_cap_thb', 'Income Cap (THB/yr)'],
+  ['num_recipients', 'No. of Recipients'],
+  ['min_gpa', 'Min GPA'],
+  ['english_requirement', 'English Requirement'],
+  ['source_language', 'Source Language'],
+  ['open_date', 'Open Date'],
+  ['deadline_raw', 'Deadline'],
+  ['date_confidence', 'Date Confidence'],
+  ['status', 'status'],
+  ['application_url', 'Application Link'],
+  ['source_url', 'Source'],
+  ['verification_status', 'Verification Status'],
+  ['last_verified', 'Last Verified'],
+  ['notes', 'Notes'],
+];
+
+/** A legacy single-language column still stands in for the bilingual pair. */
+const LEGACY_COVERS: Record<string, string> = {
+  scholarship_name_en: 'scholarship_name',
+  scholarship_name_th: 'scholarship_name',
+  funder_en: 'funder',
+  funder_th: 'funder',
+};
+
+export interface ColumnCheck {
+  /** Labels of expected columns the sheet does not have. Non-empty ⇒ do not import. */
+  missing: string[];
+  /** Headers the parser does not recognise (ignored on import). */
+  unknown: string[];
+}
+
+export function checkImportColumns(headers: readonly unknown[]): ColumnCheck {
+  const present = new Set<string>();
+  const unknown: string[] = [];
+  for (const h of headers) {
+    const raw = String(h ?? '').trim();
+    if (!raw || /^__EMPTY/.test(raw)) continue;
+    const field = REVERSE.get(normalizeHeader(raw));
+    if (field) present.add(field);
+    else unknown.push(raw);
+  }
+  const missing = EXPECTED_COLUMNS
+    .filter(([field]) => !present.has(field) && !(LEGACY_COVERS[field] && present.has(LEGACY_COVERS[field])))
+    .map(([, label]) => label);
+  return { missing, unknown };
+}
+
 // ── Normalizers ──────────────────────────────────────────────────────────────
 
 function str(v: unknown): string {
@@ -216,6 +288,12 @@ export async function parseTdImportFile(file: File): Promise<TdImportReport> {
     raw: false,
     blankrows: false,
   });
+
+  // The header row as written, including columns that are blank in every data row
+  // (sheet_to_json leaves those out of the row objects).
+  const headerRow = (XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, blankrows: false })[0] ?? []) as unknown[];
+  const headers = headerRow.map(h => String(h ?? '').trim()).filter(Boolean);
+  const columns = checkImportColumns(headers);
 
   const idCount = new Map<string, number>();
   const rows: TdImportRow[] = [];
@@ -392,5 +470,8 @@ export async function parseTdImportFile(file: File): Promise<TdImportReport> {
     willUpdate: 0,
     willSkip,
     duplicateIds,
+    headers,
+    missingColumns: columns.missing,
+    unknownColumns: columns.unknown,
   };
 }
