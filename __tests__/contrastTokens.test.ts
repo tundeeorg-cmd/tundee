@@ -34,8 +34,8 @@ describe('contrast tokens', () => {
   const light = tokens(':root');
   const dark = tokens('.dark');
 
-  it('defines the seven tokens in both themes', () => {
-    const names = ['muted', 'subtle', 'warning', 'nav-active', 'nav-inactive', 'chip', 'label-accent'];
+  it('defines the eight tokens in both themes', () => {
+    const names = ['muted', 'subtle', 'warning', 'nav-active', 'nav-inactive', 'chip', 'label-accent', 'ink'];
     expect(Object.keys(light).sort()).toEqual([...names].sort());
     expect(Object.keys(dark).sort()).toEqual([...names].sort());
   });
@@ -46,6 +46,22 @@ describe('contrast tokens', () => {
 
   it.each(Object.keys(tokens('.dark')))('%s ≥ 4.5:1 on every dark background', (name) => {
     for (const bg of DARK_BG) expect(ratio(dark[name], hex(bg)), `${name} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Surface tokens (--sf-*): white button text must stay ≥ 4.5:1 on both button
+  // fills, and the outlined button's border must be visible (≥ 3:1) on the dark page.
+  const surfaces = (sel: string) => {
+    const i = css.indexOf(`${sel} {\n  --sf-page`);
+    return Object.fromEntries(Array.from(css.slice(i, css.indexOf('}', i)).matchAll(/--sf-([\w-]+):\s+(\d+) (\d+) (\d+);/g))
+      .map((m) => [m[1], [+m[2], +m[3], +m[4]]])) as Record<string, number[]>;
+  };
+  it.each([':root', '.dark'])('%s: white text ≥ 4.5:1 on action and action-hover', (sel) => {
+    const sf = surfaces(sel);
+    for (const k of ['action', 'action-hover']) expect(ratio(sf[k], [255, 255, 255]), `${sel} ${k}`).toBeGreaterThanOrEqual(4.5);
+  });
+  it('dark: the outlined-button border is visible on the page and raised surfaces', () => {
+    const sf = surfaces('.dark');
+    for (const bg of ['page', 'raised']) expect(ratio(sf['line-strong'], sf[bg]), bg).toBeGreaterThanOrEqual(3);
   });
 
   it('native controls follow the theme', () => {

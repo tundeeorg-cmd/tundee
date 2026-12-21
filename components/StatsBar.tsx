@@ -47,19 +47,19 @@ export default function StatsBar({ stats }: Props) {
   ];
 
   return (
-    <div className="bg-white border-t border-b border-[#E8ECF2] dark:bg-[#0A1628] dark:border-[#1A2E4A]">
+    <div className="bg-raised border-t border-b border-line">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
-        <div className={`grid ${tiles.length === 3 ? 'grid-cols-3' : 'grid-cols-2'} divide-x divide-[#E8ECF2] dark:divide-[#1A2E4A]`}>
+        <div className={`grid ${tiles.length === 3 ? 'grid-cols-3' : 'grid-cols-2'} divide-x divide-line`}>
           {tiles.map((tile, i) => (
-            <div key={i} className="py-5 px-4 text-center">
+            <div key={i} className="py-5 px-2 sm:px-4 text-center min-w-0">
               <div
-                className="text-2xl font-bold text-[#1B3A6B] dark:text-[#4A7FD4] leading-none mb-1"
+                className="text-2xl font-bold text-label-accent leading-none mb-1"
                 style={{ fontFamily: 'var(--font-lato), Lato, sans-serif' }}
               >
                 {tile.value}
               </div>
               <div
-                className="text-[13px] text-[#6E7A8A] dark:text-[#7A8FA8] leading-tight"
+                className="text-[13px] text-muted leading-tight"
                 style={{ fontFamily: th ? "'Sarabun', sans-serif" : 'var(--font-lato), Lato, sans-serif' }}
               >
                 {th ? tile.thLabel : tile.enLabel}

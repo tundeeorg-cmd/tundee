@@ -115,7 +115,7 @@ export default function TrackButton({ scholarshipId, scholarshipName, size = 'md
       disabled={working}
       aria-label={ariaLabel}
       className={`flex items-center justify-center gap-1.5 rounded-lg font-semibold transition-colors disabled:opacity-50 ${
-        small ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-sm flex-1'
+        small ? 'px-2.5 py-1.5 text-xs' : 'min-h-[44px] px-3.5 py-2 text-sm flex-1'
       } ${
         tracked
           ? 'bg-[#2E6BE6] text-white hover:bg-[#1E57CC]'

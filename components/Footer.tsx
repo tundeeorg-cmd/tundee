@@ -6,6 +6,8 @@ import { translations } from '@/lib/translations';
 
 export default function Footer() {
   const { lang } = useLang();
+  // Letter-spacing only for Latin headings: it pulls Thai vowel and tone marks apart.
+  const heading = `font-semibold text-white/70 uppercase ${lang === 'th' ? 'text-[12px]' : 'text-[11px] tracking-[0.1em]'}`;
   const nav = translations.nav;
   const f = translations.footer;
 
@@ -40,7 +42,7 @@ export default function Footer() {
           {/* Links */}
           <div>
             <h4
-              className="text-[11px] font-semibold text-white/70 uppercase tracking-[0.1em] mb-4"
+              className={`${heading} mb-4`}
               style={{ fontFamily: 'var(--font-lato), Lato, sans-serif' }}
             >
               {f.links_title[lang]}
@@ -59,7 +61,7 @@ export default function Footer() {
           {/* Contact */}
           <div>
             <h4
-              className="text-[11px] font-semibold text-white/70 uppercase tracking-[0.1em] mb-4"
+              className={`${heading} mb-4`}
               style={{ fontFamily: 'var(--font-lato), Lato, sans-serif' }}
             >
               {f.contact_title[lang]}
@@ -70,7 +72,7 @@ export default function Footer() {
 
             {/* ── ติดตามเรา / Follow us ─────────────────────────────────── */}
             <p
-              className="text-[11px] font-semibold text-white/70 uppercase tracking-[0.1em] mt-5 mb-3"
+              className={`${heading} mt-5 mb-3`}
               style={{ fontFamily: 'var(--font-lato), Lato, sans-serif' }}
             >
               {lang === 'th' ? 'ติดตามเรา' : 'Follow us'}

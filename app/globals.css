@@ -141,6 +141,7 @@
   --tx-nav-inactive: 102 112 133; /* #667085  4.6–5.0:1 (was #ADADB8, 2.2:1) */
   --tx-chip:         74 90 112;   /* #4A5A70 */
   --tx-label-accent: 42 85 150;   /* #2A5596 */
+  --tx-ink:          10 35 66;    /* #0A2342  headings, 15:1 on #FFFFFF */
 }
 .dark {
   --tx-muted:        154 167 187; /* #9AA7BB  5.8–7.8:1 */
@@ -150,6 +151,30 @@
   --tx-nav-inactive: 152 162 179; /* #98A2B3 */
   --tx-chip:         169 182 200; /* #A9B6C8 */
   --tx-label-accent: 127 168 232; /* #7FA8E8  (was #4A7FD4, 3.9:1 on #1A2440) */
+  --tx-ink:          232 237 245; /* #E8EDF5  headings, 16:1 on #07111F */
+}
+
+/* ── Surface tokens (backgrounds, borders, buttons) ──
+   Used through tailwind.config.ts: bg-page, bg-raised, border-line, border-line-strong,
+   bg-action, bg-action-hover, bg-tint. A section that sets one of these follows the
+   theme without a dark: variant. Brand navy bands (CTA, footer) stay navy in both. */
+:root {
+  --sf-page:          245 247 250; /* #F5F7FA */
+  --sf-raised:        255 255 255; /* #FFFFFF */
+  --sf-line:          232 236 242; /* #E8ECF2 */
+  --sf-line-strong:   200 208 220; /* #C8D0DC  outlined-button border */
+  --sf-action:        27 58 107;   /* #1B3A6B  primary button, white text 11:1 */
+  --sf-action-hover:  46 95 163;   /* #2E5FA3  white text 6.2:1 */
+  --sf-tint:          235 242 255; /* #EBF2FF  hover fill */
+}
+.dark {
+  --sf-page:          7 17 31;     /* #07111F */
+  --sf-raised:        10 22 40;    /* #0A1628 */
+  --sf-line:          26 46 74;    /* #1A2E4A */
+  --sf-line-strong:   90 115 150;  /* #5A7396  3.9:1 on #07111F, a visible outline */
+  --sf-action:        46 95 163;   /* #2E5FA3  stands off the dark page; white text 6.2:1 */
+  --sf-action-hover:  58 111 186;  /* #3A6FBA  white text 4.9:1 */
+  --sf-tint:          22 37 82;    /* #162552 */
 }
 
 /* Native controls (the province <select>, scrollbars, date inputs) follow the theme. */

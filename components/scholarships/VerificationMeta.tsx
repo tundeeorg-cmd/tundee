@@ -81,7 +81,7 @@ export default function VerificationMeta({
           href={link.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-[11px] text-[#1B3A6B] dark:text-label-accent hover:underline"
+          className="inline-flex items-center gap-1 min-h-[44px] -my-3 text-[11px] text-[#1B3A6B] dark:text-label-accent hover:underline"
         >
           {linkText}
           <span aria-hidden="true">→</span>

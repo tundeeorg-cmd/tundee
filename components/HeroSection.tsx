@@ -14,12 +14,12 @@ export default function HeroSection({ scholarshipCount }: Props) {
   const th = lang === 'th';
 
   return (
-    <section className="bg-white pt-16 pb-12 md:pt-24 md:pb-16">
+    <section className="bg-raised pt-16 pb-12 md:pt-24 md:pb-16">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
         <div className="max-w-[720px]">
-          {/* Eyebrow */}
+          {/* Eyebrow. Letter-spacing is Latin-only: it pulls Thai vowel and tone marks off their consonants. */}
           <p
-            className="text-sm font-semibold tracking-[0.08em] uppercase text-[#1B3A6B] mb-5"
+            className={`text-sm font-semibold uppercase text-label-accent mb-5 ${th ? '' : 'tracking-[0.08em]'}`}
             style={{ fontFamily: 'var(--font-lato), Lato, sans-serif' }}
           >
             {th ? 'ทุนการศึกษาไทย' : 'Thai Scholarships'}
@@ -27,7 +27,7 @@ export default function HeroSection({ scholarshipCount }: Props) {
 
           {/* Heading */}
           <h1
-            className="text-[#0A2342] dark:text-white"
+            className="text-ink break-words"
             style={{
               fontFamily: th ? "'Sarabun', system-ui, sans-serif" : "var(--font-lato), Lato, system-ui, sans-serif",
               fontWeight: th ? 600 : 700,
@@ -39,19 +39,19 @@ export default function HeroSection({ scholarshipCount }: Props) {
             {th ? (
               <>
                 ค้นหาทุนที่ใช่<br />
-                <span style={{ color: '#2E5FA3' }}>สำหรับคุณ</span>
+                <span className="text-label-accent">สำหรับคุณ</span>
               </>
             ) : (
               <>
                 Find the right<br />
-                <span style={{ color: '#2E5FA3' }}>scholarship for you</span>
+                <span className="text-label-accent">scholarship for you</span>
               </>
             )}
           </h1>
 
           {/* Sub */}
           <p
-            className="mt-5 text-[17px] text-[#6E7A8A] leading-relaxed max-w-[520px]"
+            className="mt-5 text-[17px] text-muted leading-relaxed max-w-[520px]"
             style={{ fontFamily: th ? "'Sarabun', sans-serif" : "var(--font-lato), Lato, sans-serif" }}
           >
             {/* Live count (lib/scholarships/counts.ts). When it is unavailable the
@@ -62,10 +62,10 @@ export default function HeroSection({ scholarshipCount }: Props) {
           </p>
 
           {/* CTAs */}
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-3">
             <Link
               href="/scholarships"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-[15px] font-semibold text-white bg-[#1B3A6B] hover:bg-[#2E5FA3] transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-full text-[15px] font-semibold text-white bg-action hover:bg-action-hover transition-colors"
               style={{ fontFamily: 'var(--font-lato), Lato, sans-serif' }}
             >
               {th ? 'ค้นหาทุนของคุณ' : 'Find My Scholarships'}
@@ -73,7 +73,7 @@ export default function HeroSection({ scholarshipCount }: Props) {
             </Link>
             <Link
               href="/scholarships"
-              className="inline-flex items-center px-6 py-3 rounded-full text-[15px] font-semibold text-[#0A2342] border border-[#C8D0DC] hover:bg-[#EBF2FF] hover:border-[#1B3A6B] transition-colors"
+              className="inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-full text-[15px] font-semibold bg-transparent text-ink border border-line-strong hover:bg-tint hover:border-label-accent transition-colors"
               style={{ fontFamily: 'var(--font-lato), Lato, sans-serif' }}
             >
               {th ? 'ดูทุนทั้งหมด' : 'Browse All'}

@@ -20,6 +20,15 @@ const config: Config = {
         'nav-inactive': 'rgb(var(--tx-nav-inactive) / <alpha-value>)',
         chip:           'rgb(var(--tx-chip) / <alpha-value>)',
         'label-accent': 'rgb(var(--tx-label-accent) / <alpha-value>)',
+        ink:            'rgb(var(--tx-ink) / <alpha-value>)',
+        // Surface tokens: light/dark values live in app/globals.css (--sf-*).
+        page:           'rgb(var(--sf-page) / <alpha-value>)',
+        raised:         'rgb(var(--sf-raised) / <alpha-value>)',
+        line:           'rgb(var(--sf-line) / <alpha-value>)',
+        'line-strong':  'rgb(var(--sf-line-strong) / <alpha-value>)',
+        action:         'rgb(var(--sf-action) / <alpha-value>)',
+        'action-hover': 'rgb(var(--sf-action-hover) / <alpha-value>)',
+        tint:           'rgb(var(--sf-tint) / <alpha-value>)',
         navy: {
           950: '#07111F',
           900: '#0A2342',

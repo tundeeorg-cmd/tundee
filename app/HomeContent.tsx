@@ -15,6 +15,14 @@ const steps = [
   { num: '03', th_title: 'สมัคร', en_title: 'Apply', th_desc: 'ทำตาม 7 ขั้นตอนและสมัครบนเว็บไซต์ทุน', en_desc: 'Follow 7 steps and apply on the official scholarship site' },
 ];
 
+/**
+ * Section eyebrow. Colors are theme tokens (app/globals.css): the old fixed #1B3A6B
+ * was 1.6:1 on the dark sections. Tracking is Latin-only: letter-spacing pulls Thai
+ * vowel and tone marks away from their consonants.
+ */
+const eyebrow = (th: boolean) =>
+  `font-semibold uppercase text-label-accent ${th ? 'text-[13px]' : 'text-[11px] tracking-[3px]'}`;
+
 interface Props {
   /** Live counts, resolved on the server. See lib/scholarships/counts.ts. */
   stats: ScholarshipStats;
@@ -33,28 +41,28 @@ export default function HomeContent({ stats, featured }: Props) {
       <StatsBar stats={stats} />
 
       {/* How It Works */}
-      <section className="section-pad bg-white dark:bg-[#0A1628]">
+      <section className="section-pad bg-raised">
         <div className="max-w-[1200px] mx-auto px-6">
-          <p className="text-[11px] font-semibold tracking-[3px] uppercase text-[#1B3A6B] mb-12"
-            style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+          <p className={`${eyebrow(th)} mb-12`}
+            style={{ fontFamily: th ? 'Sarabun, system-ui, sans-serif' : 'Inter, system-ui, sans-serif' }}>
             {th ? 'วิธีการทำงาน' : 'HOW IT WORKS'}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
             {steps.map((step) => (
               <div key={step.num} className="flex flex-col gap-4">
                 <span
-                  className="text-[0.7rem] text-[#DDE4EF] dark:text-[#232B3E] tracking-[1px]"
+                  className="text-[0.75rem] font-semibold text-subtle tracking-[1px]"
                   style={{ fontFamily: 'var(--font-lato), Lato, system-ui, sans-serif' }}
                 >
                   {step.num}
                 </span>
                 <h3
-                  className="text-[1.125rem] font-semibold text-[#0F1C33] dark:text-[#EEF2FF]"
+                  className="text-[1.125rem] font-semibold text-ink"
                   style={{ fontFamily: th ? 'Sarabun, system-ui, sans-serif' : 'var(--font-lato), Lato, system-ui, sans-serif' }}
                 >
                   {th ? step.th_title : step.en_title}
                 </h3>
-                <p className="text-[0.875rem] text-[#4A5568] dark:text-[#8892A4] leading-relaxed"
+                <p className="text-[0.875rem] text-muted leading-relaxed"
                   style={{ fontFamily: th ? 'Sarabun, sans-serif' : 'Inter, system-ui, sans-serif' }}>
                   {th ? step.th_desc : step.en_desc}
                 </p>
@@ -65,17 +73,17 @@ export default function HomeContent({ stats, featured }: Props) {
       </section>
 
       {/* Our Mission */}
-      <section className="section-pad bg-[#F5F7FA] dark:bg-[#07111F]">
+      <section className="section-pad bg-page">
         <div className="max-w-[1200px] mx-auto px-6">
           <div className="max-w-[720px]">
             <p
-              className="text-[11px] font-semibold tracking-[3px] uppercase text-[#1B3A6B] mb-2"
+              className={`${eyebrow(false)} mb-2`}
               style={{ fontFamily: 'Inter, Sarabun, system-ui, sans-serif' }}
             >
-              OUR MISSION / พันธกิจของเรา
+              OUR MISSION / <span className="tracking-normal text-[13px]">พันธกิจของเรา</span>
             </p>
             <h2
-              className="text-2xl md:text-3xl text-[#0F1C33] dark:text-[#EEF2FF] mb-6"
+              className="text-2xl md:text-3xl text-ink mb-6 [text-wrap:balance]"
               style={{
                 fontFamily: th ? 'Sarabun, system-ui, sans-serif' : 'var(--font-lato), Lato, system-ui, sans-serif',
                 fontWeight: 700,
@@ -87,7 +95,7 @@ export default function HomeContent({ stats, featured }: Props) {
             </h2>
 
             <div
-              className="space-y-4 text-[#4A5568] dark:text-[#8892A4] mb-6"
+              className="space-y-4 text-muted mb-6"
               style={{
                 fontFamily: th ? 'Sarabun, system-ui, sans-serif' : 'Inter, system-ui, sans-serif',
                 fontSize: '0.9375rem',
@@ -119,16 +127,16 @@ export default function HomeContent({ stats, featured }: Props) {
       </section>
 
       {/* Featured Scholarships */}
-      <section className="section-pad bg-[#F5F7FA] dark:bg-[#07111F]">
+      <section className="section-pad bg-page">
         <div className="max-w-[1200px] mx-auto px-6">
-          <div className="flex items-end justify-between mb-10">
+          <div className="flex items-end justify-between gap-4 mb-10">
             <div>
-              <p className="text-[11px] font-semibold tracking-[3px] uppercase text-[#1B3A6B] mb-2"
-                style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+              <p className={`${eyebrow(th)} mb-2`}
+                style={{ fontFamily: th ? 'Sarabun, system-ui, sans-serif' : 'Inter, system-ui, sans-serif' }}>
                 {th ? 'ทุนแนะนำ' : 'FEATURED'}
               </p>
               <h2
-                className="text-2xl md:text-3xl text-[#0F1C33] dark:text-[#EEF2FF]"
+                className="text-2xl md:text-3xl text-ink"
                 style={{
                   fontFamily: th ? 'Sarabun, system-ui, sans-serif' : 'var(--font-lato), Lato, system-ui, sans-serif',
                   fontWeight: th ? 600 : 300,
@@ -138,7 +146,7 @@ export default function HomeContent({ stats, featured }: Props) {
               </h2>
             </div>
             <Link href="/scholarships"
-              className="text-sm text-[#1B3A6B] font-medium hover:underline hidden md:block"
+              className="text-sm text-label-accent font-medium hover:underline hidden md:inline-flex items-center min-h-[44px] shrink-0"
               style={{ fontFamily: th ? 'Sarabun, sans-serif' : 'Inter, system-ui, sans-serif' }}>
               {f.viewAll[lang]}
             </Link>
@@ -156,15 +164,16 @@ export default function HomeContent({ stats, featured }: Props) {
 
           <div className="mt-8 text-center md:hidden">
             <Link href="/scholarships"
-              className="inline-block text-sm text-[#1B3A6B] font-medium hover:underline">
+              className="inline-flex items-center min-h-[44px] px-2 text-sm text-label-accent font-medium hover:underline">
               {f.viewAll[lang]}
             </Link>
           </div>
         </div>
       </section>
 
-      {/* CTA band — dark navy */}
-      <section className="bg-[#0A2342]">
+      {/* CTA band: brand navy in both themes, like the footer, so its text is fixed
+          white-on-navy rather than theme tokens. */}
+      <section className="bg-navy-900">
         <div className="max-w-[1200px] mx-auto px-6 py-20 text-center">
           <h2
             className="text-white mb-4"
@@ -178,7 +187,7 @@ export default function HomeContent({ stats, featured }: Props) {
             {th ? 'เริ่มต้นวันนี้' : 'Start today'}
           </h2>
           <p
-            className="text-[#8892A4] mb-10 max-w-md mx-auto"
+            className="text-white/75 mb-10 max-w-md mx-auto"
             style={{
               fontFamily: th ? 'Sarabun, sans-serif' : 'Inter, system-ui, sans-serif',
               fontSize: '0.9375rem',
@@ -189,17 +198,17 @@ export default function HomeContent({ stats, featured }: Props) {
               ? 'ฟรีตลอด ไม่ต้องลงทะเบียนก่อนก็ดูทุนได้'
               : 'Free forever. Browse scholarships without signing up.'}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-4">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-3 sm:gap-4 max-w-xs sm:max-w-none mx-auto">
             <Link
               href="/auth"
-              className="px-7 py-3 rounded-full text-sm font-semibold bg-white text-[#0F1C33] hover:bg-[#EBF2FF] hover:text-[#1B3A6B] transition-colors"
+              className="inline-flex items-center justify-center min-h-[48px] px-7 py-3 rounded-full text-sm font-semibold bg-white text-navy-900 hover:bg-navy-100 hover:text-navy-600 transition-colors"
               style={{ fontFamily: th ? 'Sarabun, sans-serif' : 'Inter, system-ui, sans-serif' }}
             >
               {th ? 'สร้างบัญชีฟรี' : 'Create Free Account'}
             </Link>
             <Link
               href="/scholarships"
-              className="px-7 py-3 rounded-full text-sm font-semibold border border-[#232B3E] text-[#8892A4] hover:border-white hover:text-white transition-colors"
+              className="inline-flex items-center justify-center min-h-[48px] px-7 py-3 rounded-full text-sm font-semibold bg-transparent border border-white/60 text-white hover:border-white hover:bg-white/10 transition-colors"
               style={{ fontFamily: th ? 'Sarabun, sans-serif' : 'Inter, system-ui, sans-serif' }}
             >
               {th ? 'ดูทุนทั้งหมด' : 'Browse All'}

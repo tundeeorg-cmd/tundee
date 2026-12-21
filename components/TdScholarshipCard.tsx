@@ -152,8 +152,8 @@ export default function TdScholarshipCard({ scholarship: s, matchInfo, userId, v
     : days === 0 || days <= 7
     ? 'text-red-600 dark:text-red-400'
     : days <= 30
-    ? 'text-amber-600 dark:text-amber-400'
-    : 'text-[#6E6E73] dark:text-[#8E8E93]';
+    ? 'text-warning'
+    : 'text-muted';
 
   const daysLabel = days !== null && days > 0
     ? (lo === 'th' ? `เหลือ ${days} วัน` : `${days}d left`)
@@ -335,7 +335,7 @@ export default function TdScholarshipCard({ scholarship: s, matchInfo, userId, v
               context: { variant: variant ?? null, from: 'list' },
             });
           }}
-          className="shrink-0 px-4 py-2 border border-[#E5E5EA] dark:border-[#1A2E4A] rounded-lg text-[13px] font-semibold text-[#1B3A6B] dark:text-label-accent hover:bg-[#F0F4FF] dark:hover:bg-[#162552] hover:border-[#2E6BE6] transition-colors"
+          className="shrink-0 inline-flex items-center min-h-[44px] px-4 py-2 border border-[#E5E5EA] dark:border-[#1A2E4A] rounded-lg text-[13px] font-semibold text-[#1B3A6B] dark:text-label-accent hover:bg-[#F0F4FF] dark:hover:bg-[#162552] hover:border-[#2E6BE6] transition-colors"
           style={{ fontFamily: lo === 'th' ? 'Sarabun, sans-serif' : 'Inter, system-ui, sans-serif' }}
         >
           {lo === 'th' ? 'รายละเอียด' : 'Details'}
