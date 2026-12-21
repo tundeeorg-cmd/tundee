@@ -1417,7 +1417,7 @@ export default function AdminPage() {
             {/* ── A. Upload ──────────────────────────────────────────────── */}
             {importUIState === 'upload' && (
               <div className="bg-white dark:bg-[#1D1D1F] rounded-2xl border border-[#E5E5EA] dark:border-[#3A3A3C] p-6 space-y-5">
-                <SectionHead>📥 Import Scholarships (XLSX)</SectionHead>
+                <SectionHead>📥 Import Scholarships (XLSX / CSV)</SectionHead>
 
                 <div className="bg-[#F7F9FC] dark:bg-[#232B3E] rounded-xl p-4 text-xs text-[#6E6E73] dark:text-[#8E8E93] space-y-1">
                   <p className="font-semibold text-[#1D1D1F] dark:text-white text-sm mb-1">
@@ -1429,11 +1429,11 @@ export default function AdminPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-[#1D1D1F] dark:text-white mb-1.5">
-                    Choose file (.xlsx or .xls)
+                    Choose file (.xlsx, .xls, or .csv)
                   </label>
                   <input
                     type="file"
-                    accept=".xlsx,.xls"
+                    accept=".xlsx,.xls,.csv"
                     onChange={e => {
                       const f = e.target.files?.[0] ?? null;
                       setImportFile(f);
@@ -1907,6 +1907,11 @@ export default function AdminPage() {
                   >
                     {tdParsing ? <Spinner size={4} /> : '🔍'} Parse & Preview
                   </button>
+                  {tdImportFile && (
+                    <span className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">
+                      {tdImportFile.name} · {(tdImportFile.size / 1024).toFixed(1)} KB
+                    </span>
+                  )}
                   {tdImportError && (
                     <p className="text-sm text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg px-3 py-2">⚠️ {tdImportError}</p>
                   )}

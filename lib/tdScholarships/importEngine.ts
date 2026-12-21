@@ -1,3 +1,4 @@
+import { readWorkbook } from '@/lib/import/readWorkbook';
 import type {
   TdAwardType,
   TdAwardValueTier,
@@ -269,8 +270,7 @@ function isValidUrl(s: string | null | undefined): boolean {
 export async function parseTdImportFile(file: File): Promise<TdImportReport> {
   const XLSX = await import('xlsx');
 
-  const buf = await file.arrayBuffer();
-  const wb = XLSX.read(new Uint8Array(buf), { cellDates: true, type: 'array' });
+  const wb = await readWorkbook(file);
 
   const sheetName =
     wb.SheetNames.find(n => n === 'Scholarships') ??

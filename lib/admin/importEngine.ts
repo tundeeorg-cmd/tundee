@@ -1,4 +1,5 @@
 import type { Scholarship } from '@/lib/types';
+import { readWorkbook } from '@/lib/import/readWorkbook';
 
 // ── Column aliases: field → accepted header names ────────────────────────────
 // Asterisks (*) are stripped from both alias keys and incoming headers during lookup,
@@ -210,11 +211,7 @@ export async function parseImportFile(
 ): Promise<ImportParseResult> {
   const XLSX = await import('xlsx');
 
-  const arrayBuffer = await file.arrayBuffer();
-  const workbook = XLSX.read(new Uint8Array(arrayBuffer), {
-    cellDates: true,
-    type: 'array',
-  });
+  const workbook = await readWorkbook(file);
 
   // Use sheet named "Scholarships", otherwise first sheet with "scholarship" in name, otherwise sheet 0
   const sheetName =

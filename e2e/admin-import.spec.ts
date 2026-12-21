@@ -173,3 +173,24 @@ test('a batch answered with Vercel\'s plain-text 413: reported, then retried', a
   await expect(page.getByRole('heading', { name: 'Import complete' })).toBeVisible();
   await expect(page.getByText(/700 inserted .* 3\/3 batches/)).toBeVisible();
 });
+
+// The other tests use setInputFiles, which skips the click. This one clicks the
+// "Choose file" button with the mouse, with the cookie banner still showing: the
+// banner's transparent full-width wrapper used to sit over the button and eat the click.
+test('Choose file: a real click opens the picker past the cookie banner, a CSV enables Parse', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/admin');
+  await page.getByRole('button', { name: '📤 Import' }).click();
+  await expect(page.getByRole('dialog', { name: 'การตั้งค่าคุกกี้' })).toBeVisible();
+
+  const input = page.locator('input[type="file"]');
+  await expect(input).toHaveAttribute('accept', '.xlsx,.xls,.csv');
+  await input.scrollIntoViewIfNeeded();
+  const box = (await input.boundingBox())!;
+  const chooser = page.waitForEvent('filechooser', { timeout: 5_000 });
+  await page.mouse.click(box.x + 40, box.y + box.height / 2);
+  await (await chooser).setFiles({ name: 'master.csv', mimeType: 'text/csv', buffer: Buffer.from(HEADERS.join(',') + '\n') });
+
+  await expect(page.getByText(/master\.csv · /)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Parse & Preview/ })).toBeEnabled();
+});

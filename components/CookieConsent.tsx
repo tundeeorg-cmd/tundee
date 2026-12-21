@@ -38,13 +38,15 @@ export default function CookieConsent() {
       role="dialog"
       aria-live="polite"
       aria-label="การตั้งค่าคุกกี้"
-      className="fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4"
+      // The wrapper spans the full width but is transparent outside the card, so it
+      // must not take clicks: it sat over the admin "Choose file" button and ate them.
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-3 sm:p-4"
     >
       {/* Deliberately compact: /start is a single-screen form and this sits on
           top of it. Anything taller pushed the GPA field, province picker and
           submit button off-screen on a 375×812 phone — the exact device most ad
           traffic arrives on. Buttons stay side by side at every width. */}
-      <div className="mx-auto max-w-[560px] rounded-2xl border border-[#E8ECF2] dark:border-[#1A2E4A] bg-white dark:bg-[#0A1628] shadow-lg px-4 py-3.5">
+      <div className="pointer-events-auto mx-auto max-w-[560px] rounded-2xl border border-[#E8ECF2] dark:border-[#1A2E4A] bg-white dark:bg-[#0A1628] shadow-lg px-4 py-3.5">
         <p
           className="text-muted leading-snug mb-3"
           style={{ ...th, fontSize: '0.8rem' }}
