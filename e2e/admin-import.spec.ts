@@ -184,7 +184,7 @@ test('Choose file: a real click opens the picker past the cookie banner, a CSV e
   await expect(page.getByRole('dialog', { name: 'การตั้งค่าคุกกี้' })).toBeVisible();
 
   const input = page.locator('input[type="file"]');
-  await expect(input).toHaveAttribute('accept', '.xlsx,.xls,.csv');
+  await expect(input).toHaveAttribute('accept', '.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv');
   await input.scrollIntoViewIfNeeded();
   const box = (await input.boundingBox())!;
   const chooser = page.waitForEvent('filechooser', { timeout: 5_000 });

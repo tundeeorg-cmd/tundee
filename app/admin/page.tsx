@@ -58,6 +58,15 @@ function provinceName(id: string): string {
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
+// Extensions and MIME types both: macOS pickers match on the file's type (UTI), and
+// with extensions alone an .xlsx could show greyed out and unselectable.
+const SPREADSHEET_ACCEPT = [
+  '.xlsx', '.xls', '.csv',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-excel',
+  'text/csv',
+].join(',');
+
 type Tab = 'list' | 'add' | 'analytics' | 'import' | 'td-list' | 'td-import' | 'awards' | 'recruitment';
 
 const OUTCOME_PILL: Record<string, string> = {
@@ -1433,7 +1442,7 @@ export default function AdminPage() {
                   </label>
                   <input
                     type="file"
-                    accept=".xlsx,.xls,.csv"
+                    accept={SPREADSHEET_ACCEPT}
                     onChange={e => {
                       const f = e.target.files?.[0] ?? null;
                       setImportFile(f);
@@ -1895,7 +1904,7 @@ export default function AdminPage() {
                     </label>
                     <input
                       type="file"
-                      accept=".xlsx,.xls,.csv"
+                      accept={SPREADSHEET_ACCEPT}
                       onChange={e => { setTdImportFile(e.target.files?.[0] ?? null); setTdImportError(''); }}
                       className="block w-full text-sm text-[#6E6E73] dark:text-[#8E8E93] file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-[#EEF3FD] file:text-[#2E6BE6] hover:file:bg-[#2E6BE6] hover:file:text-white file:cursor-pointer file:transition-colors"
                     />
