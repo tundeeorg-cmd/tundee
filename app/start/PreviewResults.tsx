@@ -32,12 +32,12 @@ import { createClient } from '@/lib/supabase/client';
 /** What a signed-in student sees instead of the sign-up prompts. */
 export const SIGNED_IN_COPY = {
   sticky: 'ดูทุนที่บันทึกไว้ →',
-  note:   'คุณเข้าสู่ระบบแล้ว กด 🔖 บันทึก บนทุนที่สนใจ แล้วเราจะเตือนก่อนปิดรับ',
+  note:   'คุณเข้าสู่ระบบแล้ว กด 🔖 บันทึก บนทุนที่สนใจ เพื่อดูวันปิดรับทั้งหมดในที่เดียว',
 } as const;
 
 /** The sticky phone button and the sheet it opens. */
 export const STICKY_SHEET_COPY = {
-  title: 'สมัครเพื่อรับแจ้งเตือนก่อนปิดรับ',
+  title: 'สมัครเพื่อบันทึกทุนที่สนใจ',
   sub:   'ฟรี 100% · ไม่มีโฆษณา · ใช้เวลา 10 วินาที',
   email: 'สมัครด้วยอีเมล',
 } as const;
@@ -377,7 +377,7 @@ export default function PreviewResults({
           (it used to stand here, leaving an 80 px gap above the sign-up box). */}
       <div className="mt-4">
         {/* With three or fewer matches there is nothing behind the gate, so the ask is
-            reframed around the reminder rather than around locked cards. This block used
+            reframed around saving rather than around locked cards. This block used
             to be hidden entirely when nothing was locked, so those visitors reached the
             end of their results and were never asked to sign up at all. */}
         {/* Waits for the answer: mounting the guest block logs login_method_shown, so
@@ -395,7 +395,7 @@ export default function PreviewResults({
         ) : signedIn === false ? (
           <>
           <p className="text-center font-bold text-[#0A2342] dark:text-[#E8EDF5] mb-3" style={{ ...th, fontSize: '1rem' }}>
-            รับแจ้งเตือนก่อนวันปิดรับ — ฟรี
+            บันทึกทุนและดูวันปิดรับในที่เดียว — ฟรี
           </p>
 
           <ul className="flex flex-col gap-2 mb-4">
@@ -427,7 +427,7 @@ export default function PreviewResults({
                   style={th}
                   className="block w-full text-center bg-[#1B3A6B] hover:bg-[#2E5FA3] text-white py-4 px-8 rounded-2xl font-bold text-base transition-colors active:opacity-90"
                 >
-                  สมัครเพื่อรับแจ้งเตือนก่อนปิดรับ
+                  สมัครเพื่อบันทึกทุนที่สนใจ
                 </Link>
               </>
             }

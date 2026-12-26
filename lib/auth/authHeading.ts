@@ -10,8 +10,8 @@
 export function authHeading(from: string | null | undefined, th: boolean): string {
   if (from === 'track') {
     return th
-      ? 'เข้าสู่ระบบเพื่อบันทึกทุนนี้ และรับแจ้งเตือนก่อนปิดรับ'
-      : 'Sign in to save this scholarship and get a reminder before it closes';
+      ? 'เข้าสู่ระบบเพื่อบันทึกทุนนี้'
+      : 'Sign in to save this scholarship';
   }
   return th ? 'เข้าสู่ระบบเพื่อดูทุนที่ตรงกับคุณ' : 'Sign in to see your matched scholarships';
 }

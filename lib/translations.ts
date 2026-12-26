@@ -104,8 +104,8 @@ export const translations = {
       en: '"% match" = how well you meet the scholarship\'s conditions. Higher means a better chance',
     },
     guideStep3: {
-      th: 'กด "ติดตาม" ที่ทุนที่สนใจ แล้วเราจะเตือนก่อนหมดเขต',
-      en: 'Tap "Track" on the ones you like and we\'ll remind you before the deadline',
+      th: 'กด "ติดตาม" ที่ทุนที่สนใจ เพื่อดูสถานะและวันปิดรับในที่เดียว',
+      en: 'Tap "Track" on the ones you like to see their status and deadline in one place',
     },
     guideClose: { th: 'ปิดคำแนะนำ', en: 'Close guide' },
     profileNudge: {

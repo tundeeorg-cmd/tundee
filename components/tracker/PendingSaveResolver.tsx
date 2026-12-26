@@ -79,7 +79,7 @@ export default function PendingSaveResolver() {
       className="fixed left-1/2 -translate-x-1/2 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] md:bottom-6 z-[70] w-[calc(100%-32px)] max-w-sm rounded-2xl bg-[#0A2342] text-white px-4 py-3 shadow-lg flex items-center justify-between gap-3"
       style={TH}
     >
-      <span className="text-sm">✓ บันทึกทุนแล้ว เราจะเตือนก่อนปิดรับ</span>
+      <span className="text-sm">✓ บันทึกทุนแล้ว อย่าลืมตรวจสอบวันปิดรับ</span>
       <Link href="/tracker" className="shrink-0 text-sm font-semibold underline">ดูทุนที่บันทึก</Link>
     </div>
   );

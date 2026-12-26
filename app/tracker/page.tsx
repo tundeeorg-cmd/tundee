@@ -149,8 +149,8 @@ function ApplyPrompt({ name, lang, onYes, onNo }: { name: string; lang: string; 
 
 /** The LINE card's text inside Facebook / Instagram, where LINE cannot be connected. */
 const LINE_BLOCKED_COPY = {
-  th: 'ในแอป Facebook / Instagram เชื่อมต่อ LINE ไม่ได้ ใช้การแจ้งเตือนทางอีเมลด้านบนแทน หรือเปิด tundee.org ในแอป LINE หรือ Chrome แล้วเข้าสู่ระบบด้วยอีเมลเดิม',
-  en: "LINE can't be connected inside Facebook / Instagram. Use email reminders above, or open tundee.org in LINE or Chrome and sign in with the same email.",
+  th: 'ในแอป Facebook / Instagram เชื่อมต่อ LINE ไม่ได้ ให้เปิด tundee.org ในแอป LINE หรือ Chrome แล้วเข้าสู่ระบบด้วยอีเมลเดิม',
+  en: "LINE can't be connected inside Facebook / Instagram. Open tundee.org in LINE or Chrome and sign in with the same email.",
 } as const;
 
 function LineSection({ profile, lang, onUnlink, inApp = false }: { profile: Profile | null; lang: string; onUnlink: () => void; inApp?: boolean }) {
@@ -159,7 +159,7 @@ function LineSection({ profile, lang, onUnlink, inApp = false }: { profile: Prof
   // landed on LINE's web login asking for a LINE email and password, which most
   // students who signed up to LINE by phone do not have (seen on a phone, 15 Nov
   // 2026). Chrome is no way out either: it is not signed in to TunDee. So here the
-  // card says why and points to email reminders, which the page shows first.
+  // card says why, and where it does work.
   const blocked = inApp && !linked;
 
   return (
@@ -208,6 +208,15 @@ function LineSection({ profile, lang, onUnlink, inApp = false }: { profile: Prof
 // ─── Email reminder opt-in ────────────────────────────────────────────────────
 
 /**
+ * Shown instead of any promise while the reminder job (app/api/send-reminders) does not
+ * deliver. The checkbox stays: it records who wants email once it works.
+ */
+const EMAIL_NOTICE = {
+  th: 'โปรดตรวจสอบวันปิดรับสมัครด้วยตนเอง ระบบแจ้งเตือนทางอีเมลกำลังปรับปรุง',
+  en: 'Please check deadlines yourself. Email reminders are being improved.',
+} as const;
+
+/**
  * The only control in the product that causes a verification email to be sent.
  *
  * Signup sends nothing: an account is created and signed in with no email round
@@ -232,24 +241,7 @@ function EmailReminderSection({
 }) {
   const [address, setAddress] = useState('');
   const [sending, setSending] = useState(false);
-  const optedIn  = !!profile?.email_reminders_opt_in;
-  const verified = !!profile?.email_verified_at;
-
-  const status = !optedIn
-    ? (lang === 'th'
-        ? 'เปิดเพื่อรับแจ้งเตือนทางอีเมลก่อนทุนหมดเขต'
-        : 'Turn on to get an email before your deadlines')
-    : verified
-      ? (lang === 'th'
-          ? 'เปิดอยู่ — จะส่งอีเมลแจ้งเตือนก่อนหมดเขต 7 วัน'
-          : 'On — we email you 7 days before a deadline')
-      : ask?.mode === 'ask'
-        ? (lang === 'th'
-            ? 'ใส่อีเมลด้านล่างเพื่อเริ่มรับแจ้งเตือน'
-            : 'Add an email below to start receiving reminders')
-      : (lang === 'th'
-          ? 'เราส่งอีเมลยืนยันไปให้แล้ว กดลิงก์ในอีเมลเพื่อเริ่มรับแจ้งเตือน'
-          : 'Check your inbox and tap the link to start receiving reminders');
+  const optedIn = !!profile?.email_reminders_opt_in;
 
   return (
     <div className="bg-white dark:bg-[#0A1628] border border-[#E5E5EA] dark:border-[#1A2E4A] rounded-[12px] p-5 mb-6">
@@ -265,7 +257,7 @@ function EmailReminderSection({
             <p className="text-sm font-semibold text-[#1D1D1F] dark:text-white">
               {lang === 'th' ? 'แจ้งเตือนทางอีเมล' : 'Email reminders'}
             </p>
-            <p className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">{status}</p>
+            <p className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">{lang === 'th' ? EMAIL_NOTICE.th : EMAIL_NOTICE.en}</p>
           </div>
         </div>
 
@@ -277,7 +269,7 @@ function EmailReminderSection({
             className="w-5 h-5 rounded accent-[#1B3A6B] focus:outline-none focus:ring-2 focus:ring-[#1B3A6B]"
           />
           <span className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">
-            {lang === 'th' ? 'เปิด' : 'On'}
+            {lang === 'th' ? 'สนใจรับ' : 'I want these'}
           </span>
         </label>
       </div>
@@ -298,8 +290,8 @@ function EmailReminderSection({
         >
           <label htmlFor="reminder-email" className="block text-xs text-[#6E6E73] dark:text-[#8E8E93] mb-2" style={{ lineHeight: 1.8 }}>
             {lang === 'th'
-              ? 'บัญชี LINE ไม่มีอีเมล ใส่อีเมลที่ใช้อยู่ เราจะส่งลิงก์ยืนยันไปให้ เมื่อกดแล้วจะได้รับแจ้งเตือน และใช้อีเมลนี้เข้าสู่ระบบได้ด้วย'
-              : 'LINE accounts have no email. Enter yours and we will send a confirmation link — once tapped, reminders start and you can sign in with it too.'}
+              ? 'บัญชี LINE ไม่มีอีเมล ใส่อีเมลที่ใช้อยู่ เราจะส่งลิงก์ยืนยันไปให้ เมื่อกดแล้วจะใช้อีเมลนี้เข้าสู่ระบบได้ด้วย'
+              : 'LINE accounts have no email. Enter yours and we will send a confirmation link — once tapped, you can sign in with it too.'}
           </label>
           <div className="flex gap-2">
             <input
@@ -328,8 +320,8 @@ function EmailReminderSection({
       {optedIn && ask?.mode === 'sent' && (
         <p className="mt-4 text-xs text-[#1B3A6B] dark:text-[#8FB4FF]" style={{ lineHeight: 1.8 }}>
           {lang === 'th'
-            ? `ส่งลิงก์ยืนยันไปที่ ${ask.address} แล้ว กดลิงก์ในอีเมลเพื่อเริ่มรับแจ้งเตือน`
-            : `Confirmation link sent to ${ask.address}. Tap it to start receiving reminders.`}
+            ? `ส่งลิงก์ยืนยันไปที่ ${ask.address} แล้ว กดลิงก์ในอีเมลเพื่อยืนยัน`
+            : `Confirmation link sent to ${ask.address}. Tap it to confirm.`}
         </p>
       )}
     </div>
@@ -353,8 +345,7 @@ interface TrackedCardProps {
 
 /**
  * Which reminders this student will really get. The per-card checkbox only
- * controls LINE pushes (cron/line-reminders); email covers every saved
- * scholarship once switched on and verified (send-reminders). Until 15 Nov
+ * controls LINE pushes (cron/line-reminders). Until 15 Nov
  * 2026 every card showed a ticked "แจ้งเตือน LINE ก่อนหมดเขต" to students with
  * no LINE connected, who would therefore get nothing from it.
  */
@@ -469,7 +460,7 @@ function TrackedCard({
       )}
 
       {/* Reminders: the LINE checkbox only when LINE is connected (it controls
-          nothing otherwise); and a line saying whether email will remind them. */}
+          nothing otherwise); and a line asking them to check the date themselves. */}
       {reminders.lineLinked && (
         <label className="flex items-center gap-2 cursor-pointer">
           <input
@@ -485,11 +476,7 @@ function TrackedCard({
       )}
       {(!reminders.lineLinked || reminders.email === 'on') && (
         <p className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">
-          {reminders.email === 'on'
-            ? (lang === 'th' ? '✉️ จะส่งอีเมลเตือน 7 วันก่อนหมดเขต' : '✉️ Email reminder 7 days before the deadline')
-            : reminders.email === 'pending'
-              ? (lang === 'th' ? '✉️ ยืนยันอีเมลด้านบนเพื่อรับแจ้งเตือน' : '✉️ Confirm your email above to get reminders')
-              : (lang === 'th' ? 'ยังไม่ได้เปิดการแจ้งเตือน — เปิดได้ด้านบน' : 'Reminders are off — turn them on above')}
+          {lang === 'th' ? 'โปรดตรวจสอบวันปิดรับสมัครด้วยตนเอง' : 'Please check the deadline yourself'}
         </p>
       )}
 
@@ -575,12 +562,12 @@ export default function TrackerPage() {
       setLineMsg(lang === 'th' ? 'เชื่อมต่อ LINE สำเร็จ!' : 'LINE connected successfully!');
       window.history.replaceState({}, '', '/tracker');
     } else if (p.get('verify') === 'ok') {
-      setLineMsg(lang === 'th' ? 'ยืนยันอีเมลแล้ว เราจะแจ้งเตือนก่อนทุนหมดเขต' : 'Email confirmed — we will remind you before your deadlines.');
+      setLineMsg(lang === 'th' ? `ยืนยันอีเมลแล้ว ${EMAIL_NOTICE.th}` : `Email confirmed. ${EMAIL_NOTICE.en}`);
       window.history.replaceState({}, '', '/tracker');
     } else if (p.get('verify') === 'failed') {
       setLineMsg(lang === 'th'
-        ? 'ลิงก์ยืนยันหมดอายุหรือไม่ถูกต้อง กรุณาเปิดการแจ้งเตือนอีกครั้งเพื่อขอลิงก์ใหม่'
-        : 'That confirmation link is expired or invalid. Toggle email reminders again for a new one.');
+        ? 'ลิงก์ยืนยันหมดอายุหรือไม่ถูกต้อง ติ๊กช่องอีเมลด้านล่างอีกครั้งเพื่อขอลิงก์ใหม่'
+        : 'That confirmation link is expired or invalid. Tick the email box below again for a new one.');
       window.history.replaceState({}, '', '/tracker');
     } else if (p.get('line_error')) {
       const code = p.get('line_error')!;
@@ -612,12 +599,12 @@ export default function TrackerPage() {
         // Already proven (a code sign-in, or verified before): reminders are on now.
         setProfile(p => p ? { ...p, email_verified_at: p.email_verified_at ?? new Date().toISOString() } : p);
         setToast(lang === 'th'
-          ? 'เปิดแจ้งเตือนทางอีเมลแล้ว เราจะเตือนก่อนทุนหมดเขต 7 วัน'
-          : 'Email reminders are on — we will email you 7 days before a deadline');
+          ? 'บันทึกแล้วว่าคุณสนใจรับอีเมลแจ้งเตือน'
+          : 'Saved: you want email reminders once they are ready');
       } else if (optIn && body?.verificationSent) {
         setToast(lang === 'th'
-          ? 'ส่งอีเมลยืนยันแล้ว กดลิงก์ในอีเมลเพื่อเริ่มรับแจ้งเตือน'
-          : 'Verification email sent — tap the link to start receiving reminders');
+          ? 'ส่งอีเมลยืนยันแล้ว กดลิงก์ในอีเมลเพื่อยืนยัน'
+          : 'Verification email sent — tap the link to confirm');
       } else if (optIn && body?.reason === 'no_address') {
         // A LINE account: ask for an address instead of giving up.
         setEmailAsk({ mode: 'ask' });

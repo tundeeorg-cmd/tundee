@@ -334,11 +334,11 @@ export default function TdScholarshipDetailPage() {
   }
 
   // Opening Soon scholarships aren't open for applications yet — no Apply link,
-  // just the Track button doubling as "Get reminded".
+  // just the Track button.
   const ApplyButton = ({ full = false }: { full?: boolean }) =>
     isOpeningSoon ? (
       <div className={`inline-flex items-center justify-center px-4 py-3.5 rounded-[10px] text-sm font-semibold text-blue-700 bg-blue-50 dark:bg-blue-900/20 dark:text-blue-400 ${full ? 'w-full' : 'flex-1'}`}>
-        {lang === 'th' ? '🔔 บันทึกเพื่อรับการแจ้งเตือนเมื่อเปิดรับ' : '🔔 Save to get reminded when it opens'}
+        {lang === 'th' ? '🔖 ยังไม่เปิดรับ — บันทึกไว้ติดตาม' : '🔖 Not open yet — save it to your tracker'}
       </div>
     ) : !isClosed && applyUrl ? (
       <a
@@ -629,8 +629,8 @@ export default function TdScholarshipDetailPage() {
                 {(urgency === 'rolling' || urgency === 'approx') && (
                   <p className="text-xs text-[#8A96A8] dark:text-[#6E7A8A] mt-1">
                     {lang === 'th'
-                      ? 'วันที่โดยประมาณ — ไม่มีการแจ้งเตือนอัตโนมัติ'
-                      : 'Approximate — no automated reminder'}
+                      ? 'วันที่โดยประมาณ — โปรดตรวจสอบกับผู้ให้ทุน'
+                      : 'Approximate — please check with the funder'}
                   </p>
                 )}
               </div>

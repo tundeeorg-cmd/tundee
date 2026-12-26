@@ -213,8 +213,8 @@ export const STEPS: StepSection[] = [
     number: 5,
     heading: { th: 'ขั้นตอนที่ 5 — ติดตามสถานะทุนที่คุณสนใจ', en: "Step 5 — Track each scholarship's status" },
     intro: {
-      th: 'เมื่อกดปุ่ม "🔖 บันทึก" บนทุนใด ทุนนั้นจะถูกเพิ่มเข้าไปในหน้า "ติดตาม" ของคุณโดยอัตโนมัติ คุณสามารถอัปเดตสถานะ จดบันทึกส่วนตัว และเปิดการแจ้งเตือนได้จากที่เดียว',
-      en: 'When you tap "🔖 Track" on a scholarship, it\'s added to your Tracker page automatically. From there you can update its status, add personal notes, and turn on reminders — all in one place.',
+      th: 'เมื่อกดปุ่ม "🔖 บันทึก" บนทุนใด ทุนนั้นจะถูกเพิ่มเข้าไปในหน้า "ติดตาม" ของคุณโดยอัตโนมัติ คุณสามารถอัปเดตสถานะ จดบันทึกส่วนตัว และดูวันปิดรับได้จากที่เดียว',
+      en: 'When you tap "🔖 Track" on a scholarship, it\'s added to your Tracker page automatically. From there you can update its status, add personal notes, and see the deadline — all in one place.',
     },
     listType: 'ordered',
     items: [
@@ -283,8 +283,8 @@ export const FAQ: FaqItem[] = [
   {
     q: { th: 'สมัครทุนผ่าน TunDee ได้เลยไหม', en: 'Can I apply for a scholarship directly on TunDee?' },
     a: {
-      th: 'ไม่ได้ ใบสมัครอยู่บนเว็บของผู้ให้ทุนแต่ละราย TunDee ช่วยหาทุนที่ใช่ เตือนวันปิดรับ และติดตามความคืบหน้าให้คุณ แต่การกดส่งใบสมัครต้องทำที่เว็บผู้ให้ทุน',
-      en: "No. Applications live on each funder's own website. TunDee finds the right scholarships, warns you about deadlines, and tracks your progress — but the submit button is on their site.",
+      th: 'ไม่ได้ ใบสมัครอยู่บนเว็บของผู้ให้ทุนแต่ละราย TunDee ช่วยหาทุนที่ใช่ แสดงวันปิดรับ และติดตามความคืบหน้าให้คุณ แต่การกดส่งใบสมัครต้องทำที่เว็บผู้ให้ทุน',
+      en: "No. Applications live on each funder's own website. TunDee finds the right scholarships, shows you their deadlines, and tracks your progress — but the submit button is on their site.",
     },
   },
   {
