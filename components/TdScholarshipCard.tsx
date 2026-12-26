@@ -323,11 +323,11 @@ export default function TdScholarshipCard({ scholarship: s, matchInfo, userId, v
       />
 
       {/* ── Actions: Track/Save (primary) + Details (secondary) ──
-          Opening Soon rows have no Apply link yet, so Track doubles as
-          "Get reminded" — it's the only actionable CTA until the sheet opens. */}
+          Opening Soon rows have no Apply link yet, so Track
+          is the only actionable CTA until the sheet opens. */}
       <div className="flex items-center gap-2 mt-auto pt-3 border-t border-[#F0F2F5] dark:border-[#1A2440]">
         {isOpeningSoon && (
-          <span className="sr-only">{lo === 'th' ? 'ยังไม่เปิดรับสมัคร — บันทึกเพื่อรับการแจ้งเตือน' : 'Not open yet — save to get reminded'}</span>
+          <span className="sr-only">{lo === 'th' ? 'ยังไม่เปิดรับสมัคร — บันทึกไว้ติดตาม' : 'Not open yet — save it to your tracker'}</span>
         )}
         <TrackButton scholarshipId={s.scholarship_id} scholarshipName={resolveName(s, 'th')} size="md" />
         <Link

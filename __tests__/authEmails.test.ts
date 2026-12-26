@@ -41,7 +41,7 @@ describe('the retired magic link stays retired', () => {
 describe('Thai-first copy', () => {
   it('uses a Thai subject verbatim, with no emoji', () => {
     expect(mail.subject).toBe('ตั้งรหัสผ่านสำหรับบัญชีทุนดี');
-    expect(verify.subject).toBe('ยืนยันอีเมลเพื่อรับการแจ้งเตือนกำหนดส่งทุน');
+    expect(verify.subject).toBe('ยืนยันอีเมลของคุณกับทุนดี');
     for (const m of [mail, verify]) {
       expect(m.subject).not.toMatch(/\p{Extended_Pictographic}/u);
     }

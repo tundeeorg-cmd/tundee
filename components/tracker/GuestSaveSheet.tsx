@@ -17,7 +17,7 @@ import SignInSheet from '@/components/auth/SignInSheet';
 import { saveSignupHref } from '@/lib/tracker/pendingSave';
 
 export const GUEST_SAVE_COPY = {
-  title:   '🔖 บันทึกทุนนี้ไว้ แล้วรับแจ้งเตือนก่อนปิดรับ',
+  title:   '🔖 บันทึกทุนนี้ไว้ ดูวันปิดรับได้ทุกเมื่อ',
   sub:     'เข้าสู่ระบบครั้งเดียว ทุนนี้จะถูกบันทึกให้อัตโนมัติ ฟรี ไม่มีโฆษณา',
   line:    'บันทึกด้วย LINE',
   emailFallback: 'บันทึกด้วยอีเมล',

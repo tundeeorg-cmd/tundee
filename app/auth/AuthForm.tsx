@@ -144,8 +144,8 @@ function authMessage(code: string, lang: string): AuthBanner {
     // sign in with that address right here, and it is already filled in.
     case 'email_added':
       return info(th
-        ? 'เพิ่มอีเมลให้บัญชีของคุณแล้ว เราจะส่งการแจ้งเตือนก่อนทุนหมดเขตไปที่อีเมลนี้ และใช้อีเมลนี้เข้าสู่ระบบได้เลย'
-        : 'Email added to your account. Deadline reminders will go there, and you can sign in with it right here.');
+        ? 'เพิ่มอีเมลให้บัญชีของคุณแล้ว ใช้อีเมลนี้เข้าสู่ระบบได้เลย'
+        : 'Email added to your account. You can sign in with it right here.');
 
     case 'email_taken':
       return info(th

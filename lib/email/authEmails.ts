@@ -220,11 +220,11 @@ export function setPasswordEmail(url: string, lang: Language = 'th'): AuthEmail 
 export function claimEmailEmail(url: string, lang: Language = 'th'): AuthEmail {
   void lang;
   return render(url, {
-    subject: 'ยืนยันอีเมลเพื่อรับการแจ้งเตือนกำหนดส่งทุน',
+    subject: 'ยืนยันอีเมลของคุณกับทุนดี',
     heading: 'ยืนยันอีเมลของคุณ',
-    body:    'กดปุ่มด้านล่างเพื่อเพิ่มอีเมลนี้ให้บัญชีทุนดีของคุณ เราจะได้ส่งการแจ้งเตือนก่อนทุนหมดเขตให้คุณ และคุณจะใช้อีเมลนี้เข้าสู่ระบบแทน LINE ได้ด้วย หากไม่ยืนยัน บัญชีของคุณยังใช้งานได้ตามปกติ',
+    body:    'กดปุ่มด้านล่างเพื่อเพิ่มอีเมลนี้ให้บัญชีทุนดีของคุณ แล้วคุณจะใช้อีเมลนี้เข้าสู่ระบบแทน LINE ได้ หากไม่ยืนยัน บัญชีของคุณยังใช้งานได้ตามปกติ',
     button:  'ยืนยันอีเมล',
-    en:      'Tap the button above to add this address to your TunDee account. You will get deadline reminders, and can also sign in with it instead of LINE.',
+    en:      'Tap the button above to add this address to your TunDee account. You can then sign in with it instead of LINE.',
     notYou:  'หากคุณไม่ได้ขอเพิ่มอีเมลนี้ คุณสามารถละเว้นอีเมลฉบับนี้ได้ ไม่มีอะไรเปลี่ยนแปลง',
   });
 }
@@ -232,11 +232,11 @@ export function claimEmailEmail(url: string, lang: Language = 'th'): AuthEmail {
 export function verifyEmailEmail(url: string, lang: Language = 'th'): AuthEmail {
   void lang;
   return render(url, {
-    subject: 'ยืนยันอีเมลเพื่อรับการแจ้งเตือนกำหนดส่งทุน',
+    subject: 'ยืนยันอีเมลของคุณกับทุนดี',
     heading: 'ยืนยันอีเมลของคุณ',
-    body:    'กดปุ่มด้านล่างเพื่อยืนยันอีเมล เราจะได้ส่งการแจ้งเตือนก่อนทุนหมดเขตให้คุณได้ หากไม่ยืนยัน บัญชีของคุณยังใช้งานได้ตามปกติทุกอย่าง',
+    body:    'กดปุ่มด้านล่างเพื่อยืนยันว่าอีเมลนี้เป็นของคุณ ระบบแจ้งเตือนทางอีเมลกำลังปรับปรุง ระหว่างนี้โปรดตรวจสอบวันปิดรับสมัครด้วยตนเอง หากไม่ยืนยัน บัญชีของคุณยังใช้งานได้ตามปกติทุกอย่าง',
     button:  'ยืนยันอีเมล',
-    en:      'Tap the button above to confirm your address and receive deadline reminders.',
-    notYou:  'หากคุณไม่ได้ขอรับการแจ้งเตือน คุณสามารถละเว้นอีเมลฉบับนี้ได้',
+    en:      'Tap the button above to confirm your address. Email reminders are being improved, so please check deadlines yourself for now.',
+    notYou:  'หากคุณไม่ได้ขอยืนยันอีเมลนี้ คุณสามารถละเว้นอีเมลฉบับนี้ได้',
   });
 }

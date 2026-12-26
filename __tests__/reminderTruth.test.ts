@@ -57,20 +57,36 @@ describe('/tracker reminder lines', () => {
   const TRACKER = read('app/tracker/page.tsx');
 
   it('the per-card LINE checkbox appears only when LINE is connected', () => {
-    expect(TRACKER).toMatch(/\{reminders\.lineLinked && \(\s*<label[\s\S]*?แจ้งเตือน LINE ก่อนหมดเขต/);
+    expect(TRACKER).toMatch(/\{reminders\.lineLinked && \(\s*<label[\s\S]*?ยินดีรับข้อความทาง LINE เกี่ยวกับทุนนี้/);
   });
 
-  it('otherwise the card says what email will do: on, pending, or off', () => {
-    expect(TRACKER).toContain('จะส่งอีเมลเตือน 7 วันก่อนหมดเขต');
-    expect(TRACKER).toContain('ยืนยันอีเมลด้านบนเพื่อรับแจ้งเตือน');
-    expect(TRACKER).toContain('ยังไม่ได้เปิดการแจ้งเตือน — เปิดได้ด้านบน');
-    expect(TRACKER).toMatch(/email: !profile\?\.email_reminders_opt_in \? 'off' : profile\.email_verified_at \? 'on' : 'pending'/);
+  it('email is never promised: the page asks students to check the date themselves', () => {
+    expect(TRACKER).toContain('โปรดตรวจสอบวันปิดรับสมัครด้วยตนเอง ระบบแจ้งเตือนทางอีเมลกำลังปรับปรุง');
+    expect(TRACKER).toContain('Please check deadlines yourself. Email reminders are being improved.');
     expect(TRACKER).toContain('reminders={reminderChannels}');
   });
 
-  it('a "verified" answer turns reminders on in the page, with no "check your inbox"', () => {
+  it('a "verified" answer is recorded in the page, with no "check your inbox"', () => {
     const handler = TRACKER.slice(TRACKER.indexOf('const handleEmailReminders'), TRACKER.indexOf('const handleClaimEmail'));
     expect(handler.indexOf('body?.verified')).toBeLessThan(handler.indexOf('body?.verificationSent'));
-    expect(handler).toContain('เปิดแจ้งเตือนทางอีเมลแล้ว');
+    expect(handler).toContain('บันทึกแล้วว่าคุณสนใจรับอีเมลแจ้งเตือน');
+  });
+});
+
+/** Every page and email a student can read. The tracker's LINE lines are covered above. */
+const STUDENT_COPY = [
+  'app/start/PreviewResults.tsx', 'app/auth/AuthForm.tsx', 'app/guide/content.ts', 'app/tracker/page.tsx',
+  'app/scholarships/td/[id]/page.tsx', 'components/TdScholarshipCard.tsx', 'components/tracker/GuestSaveSheet.tsx',
+  'components/tracker/PendingSaveResolver.tsx', 'lib/auth/authHeading.ts', 'lib/translations.ts', 'lib/email/authEmails.ts', 'lib/line/survey.ts',
+];
+
+describe('no reminder is promised until delivery is confirmed, by email or LINE', () => {
+  it('in Thai or English', () => {
+    for (const p of STUDENT_COPY) {
+      // The roadmap in translations.ts is not shown on any page.
+      const src = read(p).replace(/roadmap: \[[\s\S]*?\],/, '');
+      expect(src, p).not.toMatch(/เราจะ(แจ้ง)?เตือน|รับ(การ)?แจ้งเตือนก่อน|เพื่อ(เริ่ม)?รับ(การ)?แจ้งเตือน|เตือนวันปิดรับ|ส่งอีเมลเตือน|จะเตือนล่วงหน้า|ส่งแจ้งเตือน 14|แจ้งเตือนทาง LINE ก่อน|ส่งการแจ้งเตือน/);
+      expect(src, p).not.toMatch(/we('|\\')?(ll| will) (remind|email) you|get reminded|get a reminder|deadline reminders will|receiving reminders|reminders sent|you'll get a message|receive deadline reminders\./i);
+    }
   });
 });
