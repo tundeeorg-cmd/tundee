@@ -538,6 +538,9 @@ function TrackedCard({
   );
 }
 
+/** After this long, say so and offer a retry instead of showing the skeleton forever. */
+const LOAD_LIMIT_MS = 10_000;
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function TrackerPage() {
@@ -548,6 +551,9 @@ export default function TrackerPage() {
   const supabase = createClient();
 
   const [loading,  setLoading]  = useState(true);
+  // The first load failed, or has taken longer than LOAD_LIMIT_MS. Only shown while
+  // `loading`: if the data still arrives, the page appears as normal.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [rows,     setRows]     = useState<TrackedRow[]>([]);
   const [profile,  setProfile]  = useState<Profile | null>(null);
@@ -659,8 +665,9 @@ export default function TrackerPage() {
     }
   }, [lang]);
 
-  const fetchAll = useCallback(async (userId: string) => {
-    const [{ data: tracked }, { data: prof }] = await Promise.all([
+  /** False when the saved scholarships could not be read, which is not the same as having none. */
+  const fetchAll = useCallback(async (userId: string): Promise<boolean> => {
+    const [{ data: tracked, error: trackedErr }, { data: prof }] = await Promise.all([
       supabase
         .from('tracked_scholarship')
         .select(`
@@ -676,6 +683,7 @@ export default function TrackerPage() {
         .maybeSingle(),
     ]);
 
+    if (trackedErr) return false;
     setRows((tracked ?? []) as unknown as TrackedRow[]);
     setProfile(prof as Profile | null);
 
@@ -689,23 +697,37 @@ export default function TrackerPage() {
         setEmailAsk(current => current ?? { mode: 'ask' });
       }
     }
+    return true;
   }, [supabase]);
 
   useEffect(() => {
+    if (!loading) return;
+    const t = setTimeout(() => setLoadFailed(true), LOAD_LIMIT_MS);
+    return () => clearTimeout(t);
+  }, [loading]);
+
+  useEffect(() => {
     let mounted = true;
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    const load = async (userId: string) => {
+      setLoggedIn(true);
+      const ok = await fetchAll(userId).catch(() => false);
       if (!mounted) return;
-      if (session?.user) {
-        setLoggedIn(true);
-        await fetchAll(session.user.id);
-      }
-      setLoading(false);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_e, session) => {
+      if (ok) setLoading(false);
+      else setLoadFailed(true);
+    };
+    supabase.auth.getSession().then(({ data: { session } }) => {
       if (!mounted) return;
-      if (session?.user) { setLoggedIn(true); await fetchAll(session.user.id); }
-      else { setLoggedIn(false); setRows([]); }
-      setLoading(false);
+      if (session?.user) void load(session.user.id);
+      else setLoading(false);
+    }).catch(() => { if (mounted) setLoadFailed(true); });
+    // Supabase holds its session lock while this callback runs, and every query waits for
+    // that lock. Awaiting one in here never returns, so the page stayed on its skeleton.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
+      setTimeout(() => {
+        if (!mounted) return;
+        if (session?.user) { void load(session.user.id); return; }
+        setLoggedIn(false); setRows([]); setLoading(false);
+      }, 0);
     });
     return () => { mounted = false; subscription.unsubscribe(); };
   }, [fetchAll, supabase.auth]);
@@ -795,6 +817,31 @@ export default function TrackerPage() {
   }
 
   // ── Loading ────────────────────────────────────────────────────────────────
+
+  if (loading && loadFailed) {
+    return (
+      <div className="bg-[#F5F7FA] dark:bg-[#07111F] min-h-screen flex items-center justify-center px-4" style={{ fontFamily }}>
+        <div role="alert" className="bg-white dark:bg-[#0A1628] border border-[#E5E5EA] dark:border-[#1A2E4A] rounded-[16px] p-8 max-w-sm w-full text-center shadow-sm">
+          <h2 className="text-lg font-bold text-[#1D1D1F] dark:text-white mb-2" style={{ lineHeight: 1.7 }}>
+            {lang === 'th' ? 'ยังโหลดทุนที่บันทึกไว้ไม่ได้' : 'Your saved scholarships have not loaded'}
+          </h2>
+          <p className="text-sm text-[#6E6E73] dark:text-[#8E8E93] mb-6" style={{ lineHeight: 1.8 }}>
+            {lang === 'th'
+              ? 'อินเทอร์เน็ตอาจช้า หรือระบบขัดข้องชั่วคราว ทุนที่บันทึกไว้ไม่ได้หายไป'
+              : 'The connection may be slow, or something went wrong for a moment. Nothing you saved has been lost.'}
+          </p>
+          {/* A full reload: it also clears a sign-in check that is stuck. */}
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="min-h-[48px] px-6 rounded-full text-sm font-semibold text-white bg-[#1B3A6B] hover:bg-[#2E5FA3] transition-colors"
+          >
+            {lang === 'th' ? 'ลองอีกครั้ง' : 'Try again'}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
