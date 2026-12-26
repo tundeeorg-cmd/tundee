@@ -62,8 +62,11 @@ const FUNDERS = ['มหาวิทยาลัยขอนแก่น', 'ม�
 const TIERS = ['full_ride', 'full_tuition', 'large', 'medium', 'small'];
 const STATUSES = ['Open', 'Closing Soon', 'Opening Soon'];
 
-/** 24 public scholarships, shaped like td_scholarships rows. */
-const SCHOLARSHIPS = Array.from({ length: 24 }, (_, i) => ({
+/**
+ * Public scholarships, shaped like td_scholarships rows. 24 by default; set
+ * FAKE_SCHOLARSHIPS=4673 to try a catalogue larger than one response.
+ */
+const SCHOLARSHIPS = Array.from({ length: Number(process.env.FAKE_SCHOLARSHIPS ?? 24) }, (_, i) => ({
   scholarship_id: `TD-E2E-${String(i).padStart(3, '0')}`,
   scholarship_name_en: `E2E Test Scholarship ${i + 1}`,
   scholarship_name_th: `ทุนทดสอบ E2E ลำดับที่ ${i + 1}`,
@@ -96,7 +99,7 @@ const SCHOLARSHIPS = Array.from({ length: 24 }, (_, i) => ({
   source_url: 'https://example.org/source',
   last_verified: '2026-11-01',
   is_displayed: true,
-  verification_status: 'verified',
+  verification_status: i % 3 === 1 ? 'Auto-extracted (confirm deadline + link)' : 'verified',
   stale: false,
   source_language: 'th',
   translation_review: null,
@@ -118,10 +121,57 @@ function send(res, status, body, headers = {}) {
   res.end(status === 204 || body === undefined ? undefined : JSON.stringify(body));
 }
 
+/** The real API never returns more rows than this, and does not say so. */
+const MAX_ROWS = 1000;
+
+/** One `column.op.value` condition, as PostgREST spells it. */
+function matches(row, column, condition) {
+  const dot = condition.indexOf('.');
+  const op = condition.slice(0, dot);
+  const raw = condition.slice(dot + 1);
+  const value = row[column];
+  if (op === 'is') return raw === 'null' ? value == null : String(value) === raw;
+  if (value == null) return false;
+  if (op === 'eq') return String(value) === raw;
+  if (op === 'gte') return String(value) >= raw;
+  if (op === 'lte') return String(value) <= raw;
+  if (op === 'in') return (raw.slice(1, -1).match(/"[^"]*"|[^,]+/g) ?? []).map((v) => v.replace(/^"|"$/g, '')).includes(String(value));
+  if (op === 'ilike') {
+    const pattern = raw.replace(/^"|"$/g, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.');
+    return new RegExp(`^${pattern}$`, 'i').test(String(value));
+  }
+  return true;
+}
+
+/** Filters, order, offset and limit from the query string. */
+function query(rows, params) {
+  let out = rows;
+  for (const [key, value] of params) {
+    if (['select', 'order', 'limit', 'offset', 'columns', 'on_conflict'].includes(key)) continue;
+    if (key === 'or') {
+      const parts = value.slice(1, -1).match(/(?:"[^"]*"|[^,"])+/g) ?? [];
+      out = out.filter((r) => parts.some((p) => matches(r, p.slice(0, p.indexOf('.')), p.slice(p.indexOf('.') + 1))));
+    } else out = out.filter((r) => matches(r, key, value));
+  }
+  const order = (params.get('order') ?? '').split(',').filter(Boolean).map((o) => o.split('.')[0]);
+  out = [...out].sort((a, b) => {
+    for (const c of order) {
+      if (a[c] === b[c]) continue;
+      if (a[c] == null) return 1;
+      if (b[c] == null) return -1;
+      return a[c] < b[c] ? -1 : 1;
+    }
+    return 0;
+  });
+  const from = Number(params.get('offset') ?? 0);
+  const limit = Math.min(Number(params.get('limit') ?? MAX_ROWS), MAX_ROWS);
+  return { rows: out.slice(from, from + limit), from, total: out.length };
+}
+
 /** PostgREST-ish: honour the single-object Accept header and the count headers. */
-function sendRows(req, res, rows) {
+function sendRows(req, res, rows, from = 0, total = rows.length) {
   const accept = String(req.headers.accept ?? '');
-  const range = { 'Content-Range': rows.length ? `0-${rows.length - 1}/${rows.length}` : '*/0' };
+  const range = { 'Content-Range': rows.length ? `${from}-${from + rows.length - 1}/${total}` : `*/${total}` };
   if (accept.includes('vnd.pgrst.object')) {
     if (rows.length === 1) return send(res, 200, rows[0], range);
     return send(res, 406, {
@@ -179,15 +229,8 @@ createServer((req, res) => {
 
   const table = path.replace('/rest/v1/', '');
   if (table === 'td_scholarships') {
-    const id = url.searchParams.get('scholarship_id');
-    let rows = SCHOLARSHIPS;
-    if (id?.startsWith('eq.')) rows = SCHOLARSHIPS.filter((s) => s.scholarship_id === id.slice(3));
-    else if (id?.startsWith('in.(')) {
-      const ids = new Set(id.slice(4, -1).split(',').map((v) => v.replace(/^"|"$/g, '')));
-      rows = SCHOLARSHIPS.filter((s) => ids.has(s.scholarship_id));
-    }
-    const limit = Number(url.searchParams.get('limit') ?? NaN);
-    return sendRows(req, res, Number.isFinite(limit) ? rows.slice(0, limit) : rows);
+    const page = query(SCHOLARSHIPS, url.searchParams);
+    return sendRows(req, res, page.rows, page.from, page.total);
   }
   // profiles and everything else: a brand-new user has no rows anywhere.
   return sendRows(req, res, []);

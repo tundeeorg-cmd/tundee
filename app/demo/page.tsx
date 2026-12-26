@@ -590,19 +590,9 @@ export default function DemoPage() {
       {/* ── FOOTER ─────────────────────────────────────────────────────────── */}
       <footer className="text-center py-8 px-4 border-t border-gray-200 dark:border-gray-700 mt-6 space-y-2">
         <p className="text-xs text-[#6E6E73] dark:text-gray-500">
-          Built for NSC 2026 by Jenissa Vichiansin (เจนิสาศ์ วิเชียรสินธุ์) Grade 11, ISB ·{' '}
+          Built for NSC 2026 ·{' '}
           <a href="https://www.tundee.org" className="text-[#2E6BE6] hover:underline" target="_blank" rel="noopener noreferrer">
             tundee.org
-          </a>
-        </p>
-        <p className="text-xs text-[#6E6E73] dark:text-gray-500">
-          <a
-            href="https://github.com/jenissavichiansin/tundee"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[#2E6BE6] hover:underline"
-          >
-            View source on GitHub →
           </a>
         </p>
       </footer>

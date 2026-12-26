@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${SITE_URL}/start`,
     title: 'หาทุนการศึกษาที่คุณมีสิทธิ์ ใน 2 นาที',
-    description: 'ฟรีทั้งหมด ไม่มีโฆษณา ไม่มีข้อมูลหมดอายุ • ตรวจสอบโดยทีมงานทุกทุน',
+    description: 'ฟรีทั้งหมด ไม่มีโฆษณา ไม่มีข้อมูลหมดอายุ • รวบรวมจากหลายแหล่ง โปรดตรวจสอบรายละเอียดกับผู้ให้ทุนก่อนสมัคร',
     siteName: 'TunDee ทุนดี',
     locale: 'th_TH',
     // og:image is auto-resolved from opengraph-image.tsx (1200×630 PNG)

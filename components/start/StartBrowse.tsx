@@ -16,23 +16,23 @@
  */
 
 import { CHOICE_IDLE, CHOICE_SELECTED } from '@/lib/ui/choice';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import TdScholarshipCard from '@/components/TdScholarshipCard';
 import TrustStrip from '@/components/trust/TrustStrip';
 import { logFunnelEvent } from '@/lib/research/funnel';
 import PreviewMatcher, { type StartAttribution } from '@/app/start/PreviewMatcher';
 import type { TdScholarship } from '@/lib/tdScholarships/types';
-import { START_CARD_SELECT } from '@/lib/tdScholarships/startColumns';
+import { DEFAULT_BROWSE_QUERY, toSearchParams } from '@/lib/tdScholarships/browseQuery';
 import {
-  NO_FILTERS, applyFilters, bangkokToday, hasActiveFilters, isActionable, sortByDeadline,
+  LEVEL_CHIP, NO_FILTERS, hasActiveFilters,
   type LevelChip, type StartFilters,
 } from '@/lib/scholarships/startFilter';
 
 const th = { fontFamily: "'Sarabun', system-ui, sans-serif" } as const;
 
 const PAGE = 12;
-const FULL_LIST_TIMEOUT_MS = 12_000;
+const SEARCH_TIMEOUT_MS = 12_000;
+const SEARCH_DEBOUNCE_MS = 300;
 
 /** The fold the catalogue sits behind, below the matcher. */
 export const BROWSE_TOGGLE_LABEL = 'หรือดูทุนทั้งหมด';
@@ -43,7 +43,7 @@ const LEVEL_CHIPS: { key: LevelChip; label: string }[] = [
   { key: 'postgraduate',  label: 'ป.โท/เอก' },
 ];
 
-type FullState = 'idle' | 'loading' | 'ready' | 'error';
+type SearchState = 'idle' | 'loading' | 'loading-more' | 'error';
 
 /** The scholarship the visitor must scroll past for the page to count as "browsed". */
 const BROWSED_AFTER_CARDS = 3;
@@ -104,8 +104,10 @@ export default function StartBrowse({
   funderCount: number | null;
 }) {
   const [filters, setFilters] = useState<StartFilters>(NO_FILTERS);
-  const [full, setFull] = useState<TdScholarship[] | null>(null);
-  const [fullState, setFullState] = useState<FullState>('idle');
+  /** Search and filter results so far. The server searches the whole catalogue, a page at a time. */
+  const [found, setFound] = useState<{ items: TdScholarship[]; total: number }>({ items: [], total: 0 });
+  const [searchState, setSearchState] = useState<SearchState>('idle');
+  const searchRequest = useRef<AbortController | null>(null);
   const [shown, setShown] = useState(PAGE);
   // The matcher is always open now; the catalogue is what folds.
   const matcherOpen = true;
@@ -118,48 +120,64 @@ export default function StartBrowse({
   // Scrolled past the first three cards of the opened list.
   useSeenOnce(thirdCardRef, () => logStepOnce('browsed', { how: 'scroll' }));
 
-  const today = useMemo(() => bangkokToday(), []);
   const filtering = hasActiveFilters(filters);
 
-  /** The whole open list, fetched the first time a visitor searches or filters. */
-  const loadFull = useCallback(async () => {
-    if (fullState === 'loading' || fullState === 'ready') return;
-    setFullState('loading');
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FULL_LIST_TIMEOUT_MS);
+  /** One page of open scholarships matching the search, from offset. 0 starts a new list. */
+  const search = useCallback(async (offset: number) => {
+    searchRequest.current?.abort();
+    const request = new AbortController();
+    searchRequest.current = request;
+    const timer = setTimeout(() => request.abort(), SEARCH_TIMEOUT_MS);
+    setSearchState(offset ? 'loading-more' : 'loading');
     try {
-      const { data, error } = await createClient()
-        .from('td_scholarships')
-        .select(START_CARD_SELECT)
-        .eq('is_displayed', true)
-        .in('status_effective', ['Closing Soon', 'Open'])
-        .abortSignal(controller.signal);
-      if (error) throw error;
-      setFull(sortByDeadline(((data ?? []) as unknown as TdScholarship[]).filter((s) => isActionable(s, today)), today));
-      setFullState('ready');
+      const params = toSearchParams({
+        ...DEFAULT_BROWSE_QUERY,
+        openOnly: true,
+        q: filters.query,
+        levels: filters.level ? [...LEVEL_CHIP[filters.level]] : [],
+        closingSoon: filters.closingSoon,
+        lowIncome: filters.lowIncome,
+        offset,
+      });
+      const res = await fetch(`/api/scholarships/browse?${params}`, { signal: request.signal });
+      if (!res.ok) throw new Error(`browse ${res.status}`);
+      const page = await res.json() as { items: TdScholarship[]; total: number };
+      if (searchRequest.current !== request) return;
+      setFound((prev) => {
+        if (!offset) return page;
+        const seen = new Set(prev.items.map((s) => s.scholarship_id));
+        return { items: [...prev.items, ...page.items.filter((s) => !seen.has(s.scholarship_id))], total: page.total };
+      });
+      setSearchState('idle');
     } catch (err) {
-      console.error('[start] full list failed:', err);
-      setFullState('error');
+      if (searchRequest.current !== request) return;
+      console.error('[start] search failed:', err);
+      setSearchState('error');
     } finally {
       clearTimeout(timer);
     }
-  }, [fullState, today]);
+  }, [filters]);
 
-  // A filter or a search needs the whole list; the first paint only carries a page of it.
+  // The first paint carries one page; any filter or search asks the server.
   useEffect(() => {
-    if (!filtering) return;
+    setShown(PAGE);
+    searchRequest.current?.abort();
+    searchRequest.current = null;
+    if (!filtering) { setSearchState('idle'); return; }
     logStepOnce('browsed', { how: 'filter' });
-    void loadFull();
-  }, [filtering, loadFull]);
+    setSearchState('loading');
+    const t = setTimeout(() => void search(0), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [filtering, search]);
 
-  useEffect(() => { setShown(PAGE); }, [filters]);
-
-  const source = filtering ? full : initialCards;
-  const visible = useMemo(
-    () => (source ? applyFilters(source, filters, today) : []),
-    [source, filters, today],
-  );
+  const visible = filtering ? found.items : initialCards;
   const page = visible.slice(0, shown);
+  const hasMore = visible.length > shown || (filtering && found.items.length < found.total);
+
+  function showMore() {
+    if (filtering && visible.length <= shown + PAGE && found.items.length < found.total) void search(found.items.length);
+    setShown((n) => n + PAGE);
+  }
 
   /** Back up to the questions, and put focus on the first one. No modal, no focus trap. */
   function openMatcher() {
@@ -283,16 +301,16 @@ export default function StartBrowse({
           <p className="text-sm text-center text-muted" style={th}>
             ยังโหลดรายการทุนไม่ได้ในตอนนี้ — ตอบ 4 ข้อด้านบนเพื่อดูทุนที่ตรงกับคุณได้เลย
           </p>
-        ) : filtering && fullState === 'loading' ? (
+        ) : filtering && searchState === 'loading' ? (
           <p className="text-sm text-center text-muted py-6" style={th} role="status">
             กำลังค้นหา…
           </p>
-        ) : filtering && fullState === 'error' ? (
+        ) : filtering && searchState === 'error' ? (
           <div className="text-center py-6">
             <p className="text-sm text-muted mb-3" style={th} role="alert">
               ค้นหาไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่
             </p>
-            <button type="button" onClick={() => { setFullState('idle'); void loadFull(); }}
+            <button type="button" onClick={() => void search(0)}
                     style={th} className="min-h-[44px] px-6 rounded-xl bg-[#1B3A6B] text-white font-bold text-sm">
               ลองอีกครั้ง
             </button>
@@ -311,7 +329,7 @@ export default function StartBrowse({
           <>
             <p className="text-xs text-muted mb-3" style={th}>
               {filtering
-                ? `พบ ${visible.length.toLocaleString('th-TH')} ทุน`
+                ? `พบ ${found.total.toLocaleString('th-TH')} ทุน`
                 : 'ทุนที่เปิดรับอยู่ เรียงตามวันปิดรับที่ใกล้ที่สุด'}
             </p>
             <div className="flex flex-col gap-4">
@@ -321,14 +339,15 @@ export default function StartBrowse({
                 </div>
               ))}
             </div>
-            {visible.length > shown && (
+            {hasMore && (
               <button
                 type="button"
-                onClick={() => setShown((n) => n + PAGE)}
+                disabled={searchState === 'loading-more'}
+                onClick={showMore}
                 style={th}
                 className="mt-4 w-full min-h-[52px] rounded-xl border-2 border-[#1B3A6B] dark:border-[#8FB4FF] text-[#1B3A6B] dark:text-[#8FB4FF] font-bold text-sm"
               >
-                ดูทุนเพิ่ม
+                {searchState === 'loading-more' ? 'กำลังโหลด…' : 'ดูทุนเพิ่ม'}
               </button>
             )}
             {!filtering && initialCards.length <= shown && (

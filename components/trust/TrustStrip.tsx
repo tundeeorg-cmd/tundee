@@ -18,10 +18,8 @@ import { scholarshipCountLabel } from '@/lib/scholarships/publicRule';
  *   from, but they are countries and study destinations: Australia 114, National
  *   (Thailand) 84, United Kingdom 58. Named Thai provinces come to six.
  *
- *   "ตรวจสอบโดยคนจริง" — 76 of the 491 displayed scholarships are human-verified. The
- *   same claim was removed from /about for the same reason; reinstating it here would put
- *   the site back to contradicting itself two pages apart. "ตรวจสอบโดยทีมงาน" is the
- *   wording that replaced it there, and it is used here so the two agree.
+ *   "ตรวจสอบโดยทีมงาน" (checked by our team) — most listings are auto-extracted and not
+ *   yet confirmed by a person, and each such card says so.
  */
 
 interface Props {
@@ -40,7 +38,7 @@ export default function TrustStrip({ scholarships, funders, lang, className = ''
     th ? `${scholarshipCountLabel(scholarships, 'th')} ทุน` : `${scholarshipCountLabel(scholarships, 'en')} scholarships`,
     funders !== null ? (th ? `${n(funders)} ผู้ให้ทุน` : `${n(funders)} funders`) : null,
     th ? 'ฟรีตลอด' : 'Always free',
-    th ? 'ตรวจสอบโดยทีมงาน' : 'Checked by our team',
+    th ? 'รวบรวมจากหลายแหล่ง' : 'Gathered from many sources',
   ].filter(Boolean) as string[];
 
   return (

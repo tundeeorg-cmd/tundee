@@ -121,9 +121,10 @@ describe('the page', () => {
     expect(PAGE).toContain('matchInfo={matchById.get(s.scholarship_id)}');
   });
 
-  it('does not touch the ranking or the impression logger', () => {
-    expect(PAGE).toContain("logImpressions(\n      fresh.map((s, i) => ({ scholarshipId: s.scholarship_id, rank: i + 1 })),");
-    expect(PAGE).toContain('fairness_mode: fairnessMode, variant: rankingVariant ?? \'baseline\', limit: 50,');
+  it('ranks on the server with the same options, and logs browse impressions by list position', () => {
+    expect(PAGE).toContain('.map((s, i) => ({ scholarshipId: s.scholarship_id, rank: i + 1 }))');
+    expect(PAGE).toContain("fetch('/api/matches'");
+    expect(read('app/api/matches/route.ts')).toContain('fairness_mode: fairnessMode, variant: rankingVariant ?? \'baseline\', limit: 50,');
   });
 });
 

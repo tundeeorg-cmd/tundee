@@ -61,8 +61,8 @@ export default function AboutContent({ scholarshipCount }: Props) {
             className="mb-10 text-[#6E7A8A] dark:text-[#7A8FA8]"
           >
             {th
-              ? `รวมทุนการศึกษาไทย ${countLabel} ทุน กรอกข้อมูลของคุณ แล้วรับรายชื่อทุนที่เหมาะกับคุณ ฟรี ไม่มีค่าใช้จ่าย`
-              : `${countLabel} Thai scholarships in one place. Tell us about yourself and get a list of scholarships matched to you. Free.`}
+              ? `รวมทุนสำหรับนักเรียนไทย ${countLabel} ทุน กรอกข้อมูลของคุณ แล้วรับรายชื่อทุนที่เหมาะกับคุณ ฟรี ไม่มีค่าใช้จ่าย`
+              : `${countLabel} scholarships for Thai students in one place. Tell us about yourself and get a list of scholarships matched to you. Free.`}
           </p>
 
           <Link
@@ -253,21 +253,14 @@ export default function AboutContent({ scholarshipCount }: Props) {
           <div className="divide-y divide-[#E8ECF2] dark:divide-[#1A2E4A]">
             {[
               {
-                // "มนุษย์" removed at the owner's direction: 76 of the 491 displayed are
-                // human-verified, so a claim of human review of every listing did not
-                // hold. "ทีมงาน" covers the pipeline the team builds and runs, which does
-                // check every row before the display gate lets it through.
-                //
-                // "ไม่นำทุนที่ยังไม่ผ่านการยืนยันขึ้นแสดง" became "ที่ข้อมูลยังไม่ครบ" for the
-                // same reason. 410 of the 491 displayed are marked 'Auto-extracted
-                // (confirm deadline + link)' — a status that names the confirmation as
-                // still owed — so a promise to withhold unconfirmed listings was false of
-                // most of the page. Incompleteness is what the gate actually withholds
-                // on, and it withholds 1,084 of the 1,575 collected.
-                headingTh: 'เฉพาะทุนที่ผ่านการตรวจสอบจากทีมงาน',
-                headingEn: 'Team-checked scholarships',
-                descTh: 'ทุกทุนในทุนดีผ่านการตรวจสอบโดยทีมงานก่อนนำขึ้นระบบ เราไม่ใช้ AI สร้างข้อมูลทุน ไม่แสดงทุนที่หมดอายุ และไม่นำทุนที่ข้อมูลยังไม่ครบขึ้นแสดง นี่คือสิ่งที่ทำให้ทุนดีแตกต่างจากเว็บรวมทุนทั่วไป',
-                descEn: 'Every scholarship on TunDee is checked by our team before it goes live. We do not show expired listings, and do not surface listings whose information is incomplete. This is what sets TunDee apart from general scholarship aggregators.',
+                // No claim that the team checks every listing: most are marked
+                // 'Auto-extracted', and those carry a label saying so. What is left here
+                // can be checked against the site: the label, and the public status rule
+                // (lib/scholarships/publicRule.ts), which leaves closed scholarships out.
+                headingTh: 'รวบรวมจากหลายแหล่ง',
+                headingEn: 'Gathered from many sources',
+                descTh: 'รวบรวมจากหลายแหล่ง โปรดตรวจสอบรายละเอียดกับผู้ให้ทุนก่อนสมัคร ทุนที่รวบรวมข้อมูลอัตโนมัติและยังไม่ได้ตรวจสอบโดยทีมงานจะมีป้ายกำกับไว้ เราไม่ใช้ AI สร้างข้อมูลทุน และไม่แสดงทุนที่ปิดรับแล้ว',
+                descEn: 'Gathered from many sources. Please confirm the details with the funder before you apply. Listings that were collected automatically and not yet checked by our team are labelled. We do not show scholarships that have closed.',
               },
               {
                 headingTh: 'ระบบจับคู่ที่เป็นธรรมสำหรับนักเรียนต่างจังหวัด',

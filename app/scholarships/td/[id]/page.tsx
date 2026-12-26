@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { useLang } from '@/lib/LanguageContext';
 import VerificationMeta from '@/components/scholarships/VerificationMeta';
+import AutoExtractedNote from '@/components/scholarships/AutoExtractedNote';
+import { isAutoExtracted } from '@/lib/scholarships/autoExtracted';
 import type { TdScholarship, TdAwardValueTier } from '@/lib/tdScholarships/types';
 import { recordApplyClick } from '@/lib/analytics/applyClick';
 import { logFunnelEvent } from '@/lib/research/funnel';
@@ -183,7 +185,7 @@ export default function TdScholarshipDetailPage() {
           open_date, date_confidence,
           deadline_raw, deadline_date, deadline_is_rolling, deadline_note,
           status, status_effective, application_url, application_link,
-          source_url, last_verified, stale
+          source_url, last_verified, stale, verification_status
         `)
         .eq('scholarship_id', id)
         .eq('is_displayed', true)
@@ -645,6 +647,9 @@ export default function TdScholarshipDetailPage() {
 
         {/* ── 6. FOOTER ─────────────────────────────────────────────────── */}
         <div className="px-1 space-y-2 pb-2">
+          {isAutoExtracted(s.verification_status) && (
+            <AutoExtractedNote lang={lang as 'th' | 'en'} full className="text-center" />
+          )}
           {/* Was a single link labelled "ดูประกาศทางการ / View official announcement"
               pointing at source_url — which is a third-party aggregator for 414 of the
               491 displayed scholarships. It promised the funder's own announcement and
@@ -653,6 +658,7 @@ export default function TdScholarshipDetailPage() {
               per scholarship, and the last-checked date sits beside it. */}
           <VerificationMeta
             lastVerified={s.last_verified}
+            autoExtracted={isAutoExtracted(s.verification_status)}
             sourceUrl={s.source_url}
             applicationUrl={s.application_url}
             applicationLink={s.application_link}

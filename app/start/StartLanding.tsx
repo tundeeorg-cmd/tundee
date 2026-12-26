@@ -28,12 +28,9 @@ const HOW_IT_WORKS = [
 ];
 
 const WHY_TUNDEE = [
-  // Was "ตรวจสอบโดยคนจริงทุกทุน" — every scholarship checked by a real person. 76 of the
-  // 491 displayed are human-verified. This is the page paid traffic lands on, so it was
-  // the most-read false claim on the site; the same wording was corrected on /about.
-  // What is true, and is the stronger point anyway, is what does not get through:
-  // 1,084 of the 1,575 collected are withheld for unresolved dates or conditions.
-  { title: 'ตรวจสอบโดยทีมงานทุกทุน', desc: 'ทุนที่ข้อมูลไม่ครบหรือหมดอายุ เราไม่แสดง' },
+  // Never "every scholarship checked": on 26 Dec 2026, 972 of the 1,000 listings sampled
+  // were auto-extracted and still waiting for a person to confirm them.
+  { title: 'รวบรวมจากหลายแหล่ง', desc: 'โปรดตรวจสอบรายละเอียดกับผู้ให้ทุนก่อนสมัคร' },
   { title: 'ฟรีตลอดไป', desc: 'ไม่มีโฆษณาจากผู้ให้ทุน ผลลัพธ์จึงไม่มีอคติ' },
   { title: 'ในภาษาที่คุณเข้าใจ', desc: 'ในภาษาและสำเนียงที่คุณเข้าใจจริง' },
   { title: 'สร้างเพื่อคุณ', desc: 'สร้างเพื่อคนที่ไม่เคยมีใครคอยแนะแนว' },

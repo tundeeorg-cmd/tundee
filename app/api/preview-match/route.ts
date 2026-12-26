@@ -43,6 +43,7 @@ import {
   type PreviewMatchCard,
   type PreviewResponse,
 } from '@/lib/preview/types';
+import { isAutoExtracted } from '@/lib/scholarships/autoExtracted';
 import { fetchAllRows } from '@/lib/supabase/fetchAll';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { anonFairnessMode, anonRandomizationEnabled } from '@/lib/research/anonAssignment';
@@ -156,6 +157,7 @@ function toCard(item: {
     // Both columns are already in the select list; only one is usually populated.
     // 'CHECK_WEBSITE' is a sentinel the legacy importer wrote, not a URL.
     apply_url:           normaliseApplyUrl(s.application_url) ?? normaliseApplyUrl(s.application_link),
+    auto_extracted:      isAutoExtracted(s.verification_status),
     explanation:         item.explanation,
     reasons:             item.reasons.slice(0, 3),
     score:               Math.round(item.fairness_score * 1000) / 1000,

@@ -16,9 +16,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'เกี่ยวกับ TunDee ทุนดี',
     description:
-      `TunDee รวมทุนการศึกษาไทย ${scholarshipCountLabel(n, 'th')} ทุน ` +
+      `TunDee รวมทุนสำหรับนักเรียนไทย ${scholarshipCountLabel(n, 'th')} ทุน ` +
       'กรอกข้อมูลของคุณและรับรายชื่อทุนที่เหมาะกับคุณ ฟรี ไม่มีค่าใช้จ่าย | ' +
-      `TunDee aggregates ${scholarshipCountLabel(n, 'en')} Thai scholarships and matches them to your profile. Free.`,
+      `TunDee aggregates ${scholarshipCountLabel(n, 'en')} scholarships for Thai students and matches them to your profile. Free.`,
   };
 }
 

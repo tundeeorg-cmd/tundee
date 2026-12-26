@@ -304,8 +304,8 @@ export const FAQ: FaqItem[] = [
   {
     q: { th: 'ฐานข้อมูลทุนของ TunDee เชื่อถือได้ไหม', en: "Is TunDee's scholarship data reliable?" },
     a: {
-      th: 'ทุกทุนในระบบถูกตรวจสอบกับแหล่งข้อมูลต้นทางของผู้ให้ทุน เราไม่สร้างข้อมูลขึ้นเอง แต่ประกาศอย่างเป็นทางการอาจเปลี่ยนแปลงได้ ให้ตรวจสอบที่เว็บผู้ให้ทุนก่อนสมัครเสมอ',
-      en: "Every scholarship is verified against the funder's own source. We never invent entries. Official announcements can still change, so always confirm on the funder's site before you apply.",
+      th: 'ข้อมูลทุนรวบรวมจากหลายแหล่ง โปรดตรวจสอบรายละเอียดกับผู้ให้ทุนก่อนสมัคร ทุนที่รวบรวมข้อมูลอัตโนมัติและยังไม่ได้ตรวจสอบโดยทีมงานจะมีป้ายกำกับไว้ เราไม่สร้างข้อมูลขึ้นเอง และประกาศอย่างเป็นทางการอาจเปลี่ยนแปลงได้',
+      en: "Our data is gathered from many sources, so please confirm the details with the funder before you apply. Listings collected automatically and not yet checked by our team are labelled. We never invent entries, and official announcements can still change.",
     },
   },
   {

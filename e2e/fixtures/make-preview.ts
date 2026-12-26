@@ -32,6 +32,7 @@ function card(i: number, page: number): PreviewMatchCard {
     deadline_is_rolling: i === 2,
     status: 'Open',
     apply_url: i === 4 ? null : 'https://example.org/apply',
+    auto_extracted: i % 2 === 1,
     explanation: i % 2 === 0
       ? 'ทุนนี้เปิดรับนักศึกษาปริญญาตรีจากภาคตะวันออกเฉียงเหนือ และให้ความสำคัญกับครอบครัวรายได้น้อย'
       : 'เหมาะกับคุณเพราะเปิดรับทุกสาขาและไม่กำหนดเกรดขั้นต่ำ',

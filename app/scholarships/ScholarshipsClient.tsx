@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, useRef } from 'react';
-import { PUBLIC_STATUSES } from '@/lib/scholarships/publicRule';
+import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useLang } from '@/lib/LanguageContext';
 import { createClient } from '@/lib/supabase/client';
@@ -16,11 +15,10 @@ import { logRecommendationRequest } from '@/lib/research/recommendationLog';
 // completion (PREREG §4).
 import type { TdScholarship, TdAwardValueTier } from '@/lib/tdScholarships/types';
 import TdScholarshipCard from '@/components/TdScholarshipCard';
-import { TD_BROWSE_COLUMNS, BROWSE_FETCH_TIMEOUT_MS } from '@/lib/tdScholarships/browseColumns';
+import { BROWSE_FETCH_TIMEOUT_MS } from '@/lib/tdScholarships/browseColumns';
+import { DEFAULT_BROWSE_QUERY, toSearchParams, type BrowseQuery, type BrowseSort } from '@/lib/tdScholarships/browseQuery';
 import ReconsentPrompt from '@/components/ReconsentPrompt';
 import type { TdCardMatchInfo } from '@/components/TdScholarshipCard';
-import { recommend } from '@/lib/recommender';
-import type { RecommenderProfile, FairnessMode } from '@/lib/recommender';
 import { groupMatches } from '@/lib/recommender/matchGroups';
 import { matchProfileGaps, MATCH_GAP_LABEL, type MatchGaps } from '@/lib/profile/matchGaps';
 import { matchCountLine } from '@/lib/scholarships/matchCountLine';
@@ -29,7 +27,7 @@ import { matchCountLine } from '@/lib/scholarships/matchCountLine';
 
 type Tab          = 'matches' | 'browse';
 type MatchSortKey = 'match' | 'deadline' | 'name';
-type BrowseSortKey = 'deadline' | 'name' | 'tier';
+type BrowseSortKey = BrowseSort;
 type MinScore     = 0 | 0.5 | 0.7 | 0.9;
 
 interface StudentProfile {
@@ -47,6 +45,12 @@ interface StudentProfile {
   // treatment, so the two agreed only at chance.
   ranking_variant: 'baseline' | 'fairness_adjusted' | null;
   fairness_eligible: boolean;
+}
+
+interface BrowsePage {
+  items: TdScholarship[];
+  /** Every scholarship matching the current search and filters, not just the loaded ones. */
+  total: number;
 }
 
 type ScoredTdScholarship = TdScholarship & {
@@ -84,19 +88,11 @@ const STATUS_LABEL: Record<string, { th: string; en: string }> = {
   'Closing Soon': { th: 'ใกล้หมดเขต',        en: 'Closing Soon' },
 };
 
-const STATUS_SORT_ORDER: Record<string, number> = {
-  'Closing Soon': 0, 'Open': 1, 'Opening Soon': 2,
-};
-
 const FUNDER_LABEL: Record<string, { th: string; en: string }> = {
   'Thai University':               { th: 'มหาวิทยาลัย',   en: 'University'    },
   'Thai Government / Royal':       { th: 'รัฐบาล/ราชการ', en: 'Government'    },
   'Corporate / Bank / Foundation': { th: 'เอกชน/มูลนิธิ', en: 'Corporate'     },
   'International (open to Thais)': { th: 'นานาชาติ',       en: 'International' },
-};
-
-const TIER_SORT_ORDER: Record<string, number> = {
-  full_ride: 0, full_tuition: 1, large: 2, medium: 3, small: 4, stipend_only: 5,
 };
 
 // ── Score tooltip ─────────────────────────────────────────────────────────────
@@ -152,24 +148,13 @@ interface MatchControlsProps {
 }
 
 /**
- * Cards painted before the student asks for more. The recommender still scores
- * all 518 scholarships and still returns its full top 50 — this bounds the DOM,
- * nothing else.
+ * Cards painted before the student asks for more. /api/matches still scores the whole
+ * catalogue and returns its full top 50 — this bounds the DOM, nothing else.
  */
 const MATCH_PAGE = 20;
 
-/**
- * Cards painted in the browse grid before the student asks for more.
- *
- * This is the tab a signed-out visitor lands on, so it is the first thing
- * recruitment traffic renders. It previously painted every result at once:
- * 518 cards and 12,748 DOM nodes measured on production, which is the single
- * largest render cost on the page and lands hardest on exactly the low-end
- * handsets this product exists for.
- *
- * 24 keeps the 3-column desktop grid and the 2-column tablet grid both full.
- */
-const BROWSE_PAGE = 24;
+/** A pause this long after typing before the server is asked. */
+const SEARCH_DEBOUNCE_MS = 300;
 
 function MatchControls({ total, filteredCount, visibleCount, sortBy, setSortBy, minScore, setMinScore, lang }: MatchControlsProps) {
   const lo = lang as 'th' | 'en';
@@ -368,12 +353,12 @@ function BrowseFilterPanel({ open, lang, tdStatusFilter, setTdStatusFilter,
 
 /**
  * /scholarships, everything the student interacts with. app/scholarships/page.tsx
- * is the server half: it fetches the displayed scholarships (cached, see
- * lib/tdScholarships/browseList) and passes them in, so the first paint already
+ * is the server half: it fetches the first page (cached, see
+ * lib/tdScholarships/browseList) and passes it in, so the first paint already
  * has cards. Before that split this component fetched them itself, after 268 KB
  * of JavaScript had loaded — the empty skeleton every visitor waited through.
  */
-export default function ScholarshipsClient({ initialScholarships }: { initialScholarships: TdScholarship[] }) {
+export default function ScholarshipsClient({ initialPage }: { initialPage: BrowsePage | null }) {
   const { lang } = useLang();
   const lo = lang as 'th' | 'en';
   const b = translations.browse;
@@ -399,12 +384,20 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
   /** The tab a search was typed from, for the `search` event's context.from_tab. */
   const searchFromTab                               = useRef<Tab>('browse');
 
-  // Scholarship data (single source for both tabs)
-  const [tdScholarships, setTdScholarships]         = useState<TdScholarship[]>(initialScholarships);
-  // Only when the server could not supply them (it never blocks on this page).
-  const [tdLoading, setTdLoading]                   = useState(initialScholarships.length === 0);
-  /** The client fallback fetch failed or timed out: show an error + retry, never an endless skeleton. */
+  /** The recommender's full output, ranked on the server over the whole catalogue. */
+  const [allMatches, setAllMatches]                 = useState<ScoredTdScholarship[]>([]);
+  const [matchesError, setMatchesError]             = useState(false);
+
+  // Browse list: the pages loaded so far for the current search and filters.
+  const [browse, setBrowse]                         = useState<BrowsePage>(initialPage ?? { items: [], total: 0 });
+  // Only when the server could not supply the first page (it never blocks on this page).
+  const [tdLoading, setTdLoading]                   = useState(initialPage === null);
+  /** The request failed or timed out: show an error + retry, never an endless skeleton. */
   const [tdLoadError, setTdLoadError]               = useState(false);
+  const [loadingMore, setLoadingMore]               = useState(false);
+  const [loadMoreError, setLoadMoreError]           = useState(false);
+  /** Cancels the request a newer search or filter has replaced. */
+  const browseRequest                               = useRef<AbortController | null>(null);
 
   // Browse filters
   const [tdSearch, setTdSearch]                     = useState('');
@@ -423,42 +416,102 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
    * many are logged — see matchesToRender below.
    */
   const [matchPageSize, setMatchPageSize]           = useState(MATCH_PAGE);
-  const [browsePageSize, setBrowsePageSize]         = useState(BROWSE_PAGE);
 
   // ── Data load ──────────────────────────────────────────────────────────────
 
+  const browseQuery = useMemo((): BrowseQuery => ({
+    ...DEFAULT_BROWSE_QUERY,
+    q: tdSearch, status: tdStatusFilter, levels: tdLevelFilter ? [tdLevelFilter] : [],
+    funder: tdFunderFilter, tier: tdAwardTierFilter,
+    lowIncome: tdTargetsLowIncome, welfare: tdWelfareCard, renewable: tdRenewable, bond: tdBondObligation,
+    sort: tdSortBy, lang: lo,
+  }), [tdSearch, tdStatusFilter, tdLevelFilter, tdFunderFilter, tdAwardTierFilter,
+       tdTargetsLowIncome, tdWelfareCard, tdRenewable, tdBondObligation, tdSortBy, lo]);
+  /** Identifies a result set: the same text means the same question. */
+  const browseKey = toSearchParams(browseQuery).toString();
+  /** The question the list on screen answers. The server's first page answers the default. */
+  const answeredKey = useRef<string | null>(initialPage ? toSearchParams(DEFAULT_BROWSE_QUERY).toString() : null);
+
   /**
-   * Fallback only: the server normally supplies the list. If it could not (the
-   * fetch failed at build/revalidate time), fetch it here — with a timeout, so a
-   * stalled connection ends in an error and a retry button, not a skeleton that
-   * never resolves. The column list is TD_BROWSE_COLUMNS, shared with the server
-   * so the recommender scores exactly the same fields either way.
+   * One page from the server, which searches and filters the whole catalogue. With a
+   * timeout, so a stalled connection ends in an error and a retry button, not a
+   * skeleton that never resolves. `offset` 0 replaces the list; more appends to it.
    */
-  async function loadScholarships() {
-    setTdLoading(true);
+  const loadBrowse = useCallback(async (offset: number) => {
+    browseRequest.current?.abort();
+    const request = new AbortController();
+    browseRequest.current = request;
+    const timer = setTimeout(() => request.abort(), BROWSE_FETCH_TIMEOUT_MS);
+    const more = offset > 0;
     setTdLoadError(false);
-    const timeout = new AbortController();
-    const timer = setTimeout(() => timeout.abort(), BROWSE_FETCH_TIMEOUT_MS);
+    setLoadMoreError(false);
+    setLoadingMore(more);
+    if (!more) setTdLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('td_scholarships')
-        .select(TD_BROWSE_COLUMNS.join(', '))
-        .in('status_effective', [...PUBLIC_STATUSES])
-        .order('scholarship_name_en')
-        .abortSignal(timeout.signal);
-      if (error || !data?.length) throw error ?? new Error('empty');
-      setTdScholarships(data as unknown as TdScholarship[]);
+      const params = new URLSearchParams(browseKey);
+      if (more) params.set('offset', String(offset));
+      const res = await fetch(`/api/scholarships/browse?${params}`, { signal: request.signal });
+      if (!res.ok) throw new Error(`browse ${res.status}`);
+      const page = await res.json() as BrowsePage;
+      if (browseRequest.current !== request) return;
+      answeredKey.current = browseKey;
+      setBrowse(prev => {
+        if (!more) return page;
+        // The catalogue can change between pages; never show one card twice.
+        const seen = new Set(prev.items.map(s => s.scholarship_id));
+        return { items: [...prev.items, ...page.items.filter(s => !seen.has(s.scholarship_id))], total: page.total };
+      });
     } catch {
-      setTdLoadError(true);
+      // Replaced by a newer request: that one owns the screen now.
+      if (browseRequest.current !== request) return;
+      if (more) setLoadMoreError(true); else setTdLoadError(true);
     } finally {
       clearTimeout(timer);
-      setTdLoading(false);
+      if (browseRequest.current === request) { setTdLoading(false); setLoadingMore(false); }
     }
-  }
+  }, [browseKey]);
 
   useEffect(() => {
-    if (initialScholarships.length === 0) void loadScholarships();
+    // Whatever is in flight answers an older question.
+    browseRequest.current?.abort();
+    browseRequest.current = null;
+    if (answeredKey.current === browseKey) {
+      // Back to the question already on screen (typed, then undone).
+      setTdLoading(false); setTdLoadError(false); setLoadingMore(false);
+      return;
+    }
+    setTdLoading(true);
+    const t = setTimeout(() => void loadBrowse(0), answeredKey.current === null ? 0 : SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [browseKey, loadBrowse]);
 
+  /**
+   * The student's matches. Ranked on the server (/api/matches): the browser no longer
+   * holds the catalogue, and when it did it only ever held the first 1,000.
+   */
+  const loadMatches = useCallback(async () => {
+    setMatchesLoading(true);
+    setMatchesError(false);
+    try {
+      const res = await fetch('/api/matches', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`matches ${res.status}`);
+      const body = await res.json() as {
+        items: ScoredTdScholarship[];
+        rankingVariant: 'baseline' | 'fairness_adjusted' | null;
+        fairnessEligible: boolean;
+      };
+      // The arm that actually produced this ranking, so what is logged is what was served.
+      setRankingVariant(body.rankingVariant);
+      setFairnessEligible(body.fairnessEligible);
+      setAllMatches(body.items);
+    } catch {
+      setMatchesError(true);
+    } finally {
+      setMatchesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!data.session?.user) return;
       const authUser = data.session.user;
@@ -511,48 +564,13 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
             ranking_variant:    variant,
             fairness_eligible:  eligible,
           });
+          await loadMatches();
         }
       } catch { /* silently ignore */ }
       finally { setMatchesLoading(false); }
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // ── Recommender (matches tab) ──────────────────────────────────────────────
-  const allMatches = useMemo((): ScoredTdScholarship[] => {
-    if (!userProfile || !tdScholarships.length) return [];
-    const recProfile: RecommenderProfile = {
-      user_id:               user?.id ?? '',
-      province_id:           userProfile.province_id,
-      income_bracket:        userProfile.income_bracket,
-      gpa:                   userProfile.gpa,
-      grade_level:           userProfile.grade_level,
-      fields_of_interest:    userProfile.fields_of_interest,
-      welfare_card:          userProfile.welfare_card,
-      region:                null, area_type: null,
-      household_income_band: null, intended_level: null, intended_field: null,
-    };
-    // PREREG §5.5. Eligibility is a property of the person; treatment is an
-    // assignment. The adjustment fires only where BOTH hold — an eligible user
-    // in the baseline arm receives an unmodified ranking, which is what makes
-    // the arms comparable.
-    const fairnessMode: FairnessMode =
-      rankingVariant === 'fairness_adjusted' && fairnessEligible ? 'on' : 'off';
-    const result = recommend(tdScholarships, recProfile, {
-      fairness_mode: fairnessMode, variant: rankingVariant ?? 'baseline', limit: 50,
-    });
-    return result.items.map(item => ({
-      ...item.scholarship,
-      rawScore:       Math.round(item.raw_score      * 1000) / 1000,
-      fairnessScore:  Math.round(item.fairness_score * 1000) / 1000,
-      boosted:        item.fairness_boosted,
-      reasons:        item.reasons,
-      reasons_en:     item.reasons_en,
-      explanation:    item.explanation,
-      explanation_en: item.explanation_en,
-    }));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userProfile, tdScholarships, rankingVariant]);
 
   // ── Counterfactual: persist BOTH rankings per request (PREREG §4) ──────────
   // Logged from allMatches — the recommender's own output — rather than from
@@ -622,84 +640,6 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
   // surprising.
   useEffect(() => { setMatchPageSize(MATCH_PAGE); }, [matchSortBy, matchMinScore]);
 
-  // ── Browse filter + sort (memoized) ───────────────────────────────────────
-  const browseVisible = useMemo((): TdScholarship[] => {
-    let items = [...tdScholarships];
-    const q = tdSearch.trim().toLowerCase();
-
-    if (q) {
-      items = items.filter(s =>
-        [s.scholarship_name_en, s.scholarship_name_th, s.scholarship_name, s.funder_en, s.funder_th, s.funder]
-          .some(v => v?.toLowerCase().includes(q))
-      );
-    }
-    if (tdStatusFilter)     items = items.filter(s => (s.status_effective || '') === tdStatusFilter);
-    if (tdLevelFilter)      items = items.filter(s => s.level === tdLevelFilter);
-    if (tdFunderFilter)     items = items.filter(s => s.funder_type === tdFunderFilter);
-    if (tdAwardTierFilter)  items = items.filter(s => s.award_value_tier === tdAwardTierFilter);
-    if (tdTargetsLowIncome) items = items.filter(s => s.targets_low_income);
-    if (tdWelfareCard)      items = items.filter(s => s.welfare_card_priority);
-    if (tdRenewable)        items = items.filter(s => s.renewable);
-    if (tdBondObligation)   items = items.filter(s => s.bond_obligation);
-
-    if (tdSortBy === 'deadline') {
-      items.sort((a, b) => {
-        if (!a.deadline_date && !b.deadline_date) return 0;
-        if (!a.deadline_date) return 1;
-        if (!b.deadline_date) return -1;
-        const da = new Date(a.deadline_date).getTime() - Date.now();
-        const db = new Date(b.deadline_date).getTime() - Date.now();
-        if (da < 0 && db >= 0) return 1;
-        if (da >= 0 && db < 0) return -1;
-        return da - db;
-      });
-    } else if (tdSortBy === 'name') {
-      items.sort((a, b) => {
-        const na = lo === 'th' ? (a.scholarship_name_th ?? a.scholarship_name_en ?? '') : (a.scholarship_name_en ?? a.scholarship_name_th ?? '');
-        const nb = lo === 'th' ? (b.scholarship_name_th ?? b.scholarship_name_en ?? '') : (b.scholarship_name_en ?? b.scholarship_name_th ?? '');
-        return na.localeCompare(nb, lo === 'th' ? 'th' : 'en');
-      });
-    } else if (tdSortBy === 'tier') {
-      items.sort((a, b) => {
-        const ta = a.award_value_tier ? (TIER_SORT_ORDER[a.award_value_tier] ?? 99) : 99;
-        const tb = b.award_value_tier ? (TIER_SORT_ORDER[b.award_value_tier] ?? 99) : 99;
-        return ta - tb;
-      });
-    }
-
-    // Closing Soon scholarships are pinned first regardless of the chosen sort —
-    // they're the most time-sensitive for students to act on.
-    items.sort((a, b) => {
-      const sa = STATUS_SORT_ORDER[a.status_effective || ''] ?? 1;
-      const sb = STATUS_SORT_ORDER[b.status_effective || ''] ?? 1;
-      return sa - sb;
-    });
-
-    return items;
-  }, [tdScholarships, tdSearch, tdStatusFilter, tdLevelFilter, tdFunderFilter, tdAwardTierFilter,
-      tdTargetsLowIncome, tdWelfareCard, tdRenewable, tdBondObligation, tdSortBy, lo]);
-
-  /**
-   * The painted subset of the browse grid.
-   *
-   * Kept separate from browseVisible for the same reason matchesToRender is:
-   * browseVisible feeds the impression logger, and narrowing what gets logged
-   * would change user_events partway through the study. Impressions still cover
-   * the full filtered result set.
-   */
-  const browseToRender = useMemo(
-    () => browseVisible.slice(0, browsePageSize),
-    [browseVisible, browsePageSize],
-  );
-
-  // Any change to the query is a new result set; carrying an expanded page size
-  // across it would show an arbitrary slice of something the student never
-  // scrolled through.
-  useEffect(() => { setBrowsePageSize(BROWSE_PAGE); }, [
-    tdSearch, tdStatusFilter, tdLevelFilter, tdFunderFilter, tdAwardTierFilter,
-    tdTargetsLowIncome, tdWelfareCard, tdRenewable, tdBondObligation, tdSortBy,
-  ]);
-
   // ── Active filter chips ────────────────────────────────────────────────────
   const activeFilters: { key: string; label: string; clear: () => void }[] = [
     ...(tdStatusFilter ? [{ key: 'status', label: STATUS_LABEL[tdStatusFilter]?.[lo] ?? tdStatusFilter, clear: () => setTdStatusFilter('') }] : []),
@@ -756,6 +696,10 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
 
   // ── Research events ────────────────────────────────────────────────────────
 
+  /** Latest result total, read when a settled search is logged. */
+  const browseTotal = useRef(browse.total);
+  browseTotal.current = browse.total;
+
   // One `search` event per settled query. It used to fire on every keystroke
   // past the second, which wrote "ทุ", "ทุน", "ทุนพ"… as separate searches.
   useEffect(() => {
@@ -766,7 +710,7 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
         eventType: 'search', userId: user?.id ?? null,
         context: { query: q, tab: 'browse', from_tab: searchFromTab.current, variant: rankingVariant },
       });
-      logSearchPerformed(q, tdScholarships.length);
+      logSearchPerformed(q, browseTotal.current);
     }, SEARCH_LOG_DELAY_MS);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -797,18 +741,18 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visibleMatches]);
 
-  // Log impressions for browse cards (rank = position in filtered+sorted list)
+  // Log impressions for browse cards: the ones loaded, ranked by their place in the
+  // full result list. (Before server paging this logged up to 1,000 cards per visit.)
   useEffect(() => {
-    if (activeTab !== 'browse' || !browseVisible.length) return;
-    const fresh = browseVisible.filter(s => !loggedImpressions.current.has(s.scholarship_id));
+    if (activeTab !== 'browse' || !browse.items.length) return;
+    const fresh = browse.items
+      .map((s, i) => ({ scholarshipId: s.scholarship_id, rank: i + 1 }))
+      .filter(s => !loggedImpressions.current.has(s.scholarshipId));
     if (!fresh.length) return;
-    fresh.forEach(s => loggedImpressions.current.add(s.scholarship_id));
-    logImpressions(
-      fresh.map((s, i) => ({ scholarshipId: s.scholarship_id, rank: i + 1 })),
-      user?.id ?? null, rankingVariant, 'browse',
-    );
+    fresh.forEach(s => loggedImpressions.current.add(s.scholarshipId));
+    logImpressions(fresh, user?.id ?? null, rankingVariant, 'browse');
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [browseVisible, activeTab]);
+  }, [browse.items, activeTab]);
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
@@ -875,7 +819,7 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
         {/* Guests: the quiz is the way in. /start matches without an account,
             so this is the step that shows them value before asking them to
             sign up. Browsing and search stay open below it. */}
-        {!user && !tdLoading && tdScholarships.length > 0 && !tdSearch && (
+        {!user && !tdLoadError && !tdSearch && (
           <div className="mb-8 rounded-2xl border border-[#2E6BE6]/30 bg-[#EFF4FF] dark:bg-[#162552] px-5 py-5 sm:px-6 sm:flex sm:items-center sm:justify-between sm:gap-6">
             <div>
               <h2 className="text-lg font-bold text-[#0A2342] dark:text-white" style={{ fontFamily: font }}>
@@ -932,6 +876,22 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
                   style={{ fontFamily: font }}>
                   {b.completeProfileCta[lang]}
                 </Link>
+              </div>
+
+            ) : matchesError ? (
+              <div role="alert" className="flex flex-col items-center py-20 text-center">
+                <div className="text-5xl mb-5">📶</div>
+                <h3 className="text-lg font-semibold text-[#1D1D1F] dark:text-white mb-6" style={{ fontFamily: font }}>
+                  {lo === 'th' ? 'โหลดทุนที่ตรงกับคุณไม่สำเร็จ' : "Couldn't load your matches"}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => void loadMatches()}
+                  className="min-h-[48px] px-6 bg-[#1B3A6B] text-white rounded-full text-sm font-semibold hover:bg-[#2E5FA3] transition-colors"
+                  style={{ fontFamily: font }}
+                >
+                  {lo === 'th' ? 'ลองใหม่' : 'Try again'}
+                </button>
               </div>
 
             ) : allMatches.length === 0 ? (
@@ -1182,10 +1142,10 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
             )}
 
             {/* Sort + result count row */}
-            {!tdLoading && (
+            {!tdLoading && !tdLoadError && (
               <div className="flex flex-wrap items-center justify-between gap-3 mt-4 mb-5">
                 <p className="text-sm text-[#6E6E73] dark:text-[#8E8E93]" style={{ fontFamily: font }}>
-                  {lo === 'th' ? `พบ ${browseVisible.length} ทุน` : `${browseVisible.length} scholarships`}
+                  {lo === 'th' ? `พบ ${browse.total.toLocaleString('th-TH')} ทุน` : `${browse.total.toLocaleString('en-US')} scholarships`}
                 </p>
                 <div className="flex items-center gap-1.5">
                   <span className="text-[11px] text-nav-inactive font-semibold uppercase tracking-wider">{lo === 'th' ? 'เรียง' : 'Sort'}</span>
@@ -1230,7 +1190,7 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
                 </p>
                 <button
                   type="button"
-                  onClick={() => void loadScholarships()}
+                  onClick={() => void loadBrowse(0)}
                   className="min-h-[48px] px-6 bg-[#1B3A6B] text-white rounded-full text-sm font-semibold hover:bg-[#2E5FA3] transition-colors"
                   style={{ fontFamily: font }}
                 >
@@ -1238,7 +1198,7 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
                 </button>
               </div>
 
-            ) : browseVisible.length === 0 ? (
+            ) : browse.items.length === 0 ? (
               <div className="flex flex-col items-center py-24 text-center">
                 <div className="text-5xl mb-5">🎓</div>
                 <h3 className="text-lg font-semibold text-[#1D1D1F] dark:text-white mb-2" style={{ fontFamily: font }}>
@@ -1261,7 +1221,7 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
             ) : (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {browseToRender.map(s => (
+                  {browse.items.map(s => (
                     <TdScholarshipCard
                       key={s.scholarship_id}
                       scholarship={s}
@@ -1278,13 +1238,19 @@ export default function ScholarshipsClient({ initialScholarships }: { initialSch
                     already shown above as "พบ N ทุน", so nothing here needs to
                     repeat it — and nothing here claims the page is fast. */}
                 <div className="mt-6 text-center">
-                  {browseToRender.length < browseVisible.length ? (
+                  {loadMoreError && (
+                    <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400" style={{ fontFamily: font }}>
+                      {lo === 'th' ? 'โหลดเพิ่มไม่สำเร็จ ลองใหม่อีกครั้ง' : "Couldn't load more. Please try again."}
+                    </p>
+                  )}
+                  {browse.items.length < browse.total ? (
                     <button
                       type="button"
-                      onClick={() => setBrowsePageSize(n => n + BROWSE_PAGE)}
-                      className="min-h-[48px] px-6 bg-white dark:bg-[#0A1628] border-2 border-[#1B3A6B] text-[#1B3A6B] dark:text-[#8FB4FF] rounded-full text-sm font-semibold"
+                      disabled={loadingMore}
+                      onClick={() => void loadBrowse(browse.items.length)}
+                      className="disabled:opacity-60 min-h-[48px] px-6 bg-white dark:bg-[#0A1628] border-2 border-[#1B3A6B] text-[#1B3A6B] dark:text-[#8FB4FF] rounded-full text-sm font-semibold"
                       style={{ fontFamily: font }}>
-                      ดูทุนเพิ่มเติม
+                      {loadingMore ? (lo === 'th' ? 'กำลังโหลด…' : 'Loading…') : (lo === 'th' ? 'ดูทุนเพิ่มเติม' : 'Show more')}
                     </button>
                   ) : (
                     <p className="text-sm text-subtle"

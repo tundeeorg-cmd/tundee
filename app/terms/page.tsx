@@ -4,13 +4,13 @@
  * /terms — Terms of Use
  * ⚠️  DRAFT — pending review by a qualified person before launch.
  *
- * Version: 1.0  |  Last updated: 2026-07-12
+ * Version: 1.0  |  Last updated: 2026-12-26
  */
 
 import Link from 'next/link';
 import { useLang } from '@/lib/LanguageContext';
 
-const LAST_UPDATED = '12 กรกฎาคม 2569 / 12 July 2026';
+const LAST_UPDATED = '26 ธันวาคม 2569 / 26 December 2026';
 
 const CONTENT = {
   th: {
@@ -29,7 +29,7 @@ const CONTENT = {
       },
       {
         heading: '3. ข้อมูลทุนการศึกษา',
-        body: 'ทุนดีรวบรวมและตรวจสอบข้อมูลทุนการศึกษาโดยทีมงาน อย่างไรก็ตาม:\n\n• ข้อมูลเงื่อนไข จำนวนเงิน และกำหนดสมัครอาจมีการเปลี่ยนแปลงโดยผู้ให้ทุน\n• เราไม่รับประกันว่าข้อมูลจะถูกต้องสมบูรณ์หรือทันสมัยในทุกขณะ\n• เราไม่รับประกันว่ารายการทุนที่แสดงจะครบถ้วนทุกทุนที่มีอยู่\n• ทุนดีไม่มีส่วนเกี่ยวข้องกับการตัดสินใจให้ทุนของผู้ให้ทุน\n\nกรุณาตรวจสอบข้อมูลกับแหล่งทุนโดยตรงก่อนสมัคร',
+        body: 'ทุนดีรวบรวมข้อมูลทุนการศึกษาจากหลายแหล่ง บางรายการรวบรวมโดยอัตโนมัติและยังไม่ได้ตรวจสอบโดยทีมงาน โปรดทราบว่า:\n\n• ข้อมูลเงื่อนไข จำนวนเงิน และกำหนดสมัครอาจมีการเปลี่ยนแปลงโดยผู้ให้ทุน\n• เราไม่รับประกันว่าข้อมูลจะถูกต้องสมบูรณ์หรือทันสมัยในทุกขณะ\n• เราไม่รับประกันว่ารายการทุนที่แสดงจะครบถ้วนทุกทุนที่มีอยู่\n• ทุนดีไม่มีส่วนเกี่ยวข้องกับการตัดสินใจให้ทุนของผู้ให้ทุน\n\nกรุณาตรวจสอบข้อมูลกับแหล่งทุนโดยตรงก่อนสมัคร',
       },
       {
         heading: '4. การสมัครทุน',
@@ -73,7 +73,7 @@ const CONTENT = {
       },
       {
         heading: '3. Scholarship Information',
-        body: 'Our team compiles and verifies scholarship information, but conditions, amounts, and deadlines can change at any time. We do not guarantee that the information is accurate, complete, or that every scholarship is listed, and TunDee plays no part in any scholarship\'s selection or approval decisions.',
+        body: 'TunDee gathers scholarship information from many sources. Some listings are collected automatically and have not been checked by our team. Conditions, amounts, and deadlines can change at any time. We do not guarantee that the information is accurate, complete, or that every scholarship is listed, and TunDee plays no part in any scholarship\'s selection or approval decisions.',
       },
       {
         heading: '4. Applying for Scholarships',

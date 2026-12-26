@@ -1,22 +1,14 @@
 /**
- * The list behind /scholarships: every displayed scholarship, fetched ON THE
- * SERVER and cached, so the page's first paint already has cards.
+ * The list behind /scholarships and the /start search: one page of displayed
+ * scholarships at a time, searched, filtered and sorted BY THE DATABASE.
  *
- * WHY (measured 2026-11-04 on production, signed out):
- *   • the HTML arrived in 0.14 s from Vercel's cache — but held only skeletons;
- *   • the cards waited for 18 JavaScript files, 268 KB gzipped, to download and
- *     run, and only THEN did the browser start this query;
- *   • the query itself was fast: 240 rows, 37 KB gzipped, 0.3–0.9 s.
- * So the wait was the JavaScript in front of the query, not the query. On a
- * low-end phone on mobile data that is several seconds of empty skeleton.
- * Fetching here moves the query off the critical path entirely.
+ * It used to send the whole catalogue to the browser. That was right at 240 rows; at
+ * 4,673 the single query was cut to 1,000 by Supabase's response cap, so most of the
+ * catalogue could not be found by browsing or searching. See browseQuery.ts.
  *
- * Not paginated, deliberately: search, every filter, the sort and the
- * recommender (matches tab) all run over the full list in the browser, and the
- * full list is 37 KB. Paging it would turn each keystroke into a round trip.
- *
- * Cached for an hour and refreshed sooner on change: the nightly status cron and
- * the admin edit/import routes call revalidateBrowseList().
+ * The first, unfiltered page is still fetched on the server and cached, so the first
+ * paint has cards. Refreshed on change: the nightly status cron and the admin
+ * edit/import routes call revalidateBrowseList().
  */
 
 import { unstable_cache, revalidatePath, revalidateTag } from 'next/cache';
@@ -26,6 +18,8 @@ import { PUBLIC_STATUSES } from '@/lib/scholarships/publicRule';
 import { SCHOLARSHIP_STATS_TAG } from '@/lib/scholarships/counts';
 import { FEATURED_CACHE_TAG } from '@/lib/scholarships/featured';
 import { START_BROWSE_TAG } from '@/lib/scholarships/startBrowse';
+import { bangkokToday, CLOSING_SOON_DAYS } from '@/lib/scholarships/startFilter';
+import { BROWSE_PAGE_SIZE, DEFAULT_BROWSE_QUERY, searchFilter, type BrowseQuery } from './browseQuery';
 
 // The column list and the browser timeout live in browseColumns.ts, which has no
 // server imports, so the client half can use them without pulling next/cache in.
@@ -35,39 +29,79 @@ import { TD_BROWSE_COLUMNS } from './browseColumns';
 export const BROWSE_LIST_TAG = 'browse-scholarships';
 export const BROWSE_REVALIDATE_SECONDS = 30 * 60;
 
-async function fetchBrowseList(): Promise<TdScholarship[]> {
+export interface BrowsePage {
+  items: TdScholarship[];
+  /** Every scholarship matching the query, not just this page. */
+  total: number;
+}
+
+export async function fetchBrowsePage(query: BrowseQuery): Promise<BrowsePage> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return [];
+  if (!url || !key) throw new Error('browse list: Supabase env missing');
   // The anon key, not the service role: this is the public list, read through
   // the same row-level policy a visitor reads it through.
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await db
+  const today = bangkokToday();
+
+  let q = db
     .from('td_scholarships')
-    .select(TD_BROWSE_COLUMNS.join(', '))
-    .in('status_effective', [...PUBLIC_STATUSES])
-    .order('scholarship_name_en');
+    .select(TD_BROWSE_COLUMNS.join(', '), { count: 'exact' })
+    .in('status_effective', query.openOnly ? ['Open', 'Closing Soon'] : [...PUBLIC_STATUSES]);
+
+  const search = searchFilter(query.q);
+  if (search)              q = q.or(search);
+  if (query.status)        q = q.eq('status_effective', query.status);
+  if (query.levels.length) q = q.in('level', query.levels);
+  if (query.funder)        q = q.eq('funder_type', query.funder);
+  if (query.tier)          q = q.eq('award_value_tier', query.tier);
+  if (query.lowIncome)     q = q.eq('targets_low_income', true);
+  if (query.welfare)       q = q.eq('welfare_card_priority', true);
+  if (query.renewable)     q = q.eq('renewable', true);
+  if (query.bond)          q = q.eq('bond_obligation', true);
+  // Rolling scholarships have no date to pass, so a missing date stays in.
+  if (query.openOnly)      q = q.or(`deadline_date.gte.${today},deadline_date.is.null`);
+  if (query.closingSoon) {
+    const limit = new Date(Date.parse(`${today}T00:00:00Z`) + CLOSING_SOON_DAYS * 86_400_000).toISOString().slice(0, 10);
+    q = q.gte('deadline_date', today).lte('deadline_date', limit);
+  }
+
+  // Closing Soon, then Open, then Opening Soon, whatever the sort: alphabetical order
+  // happens to be exactly that. The award tiers are alphabetical by value too
+  // (full_ride … stipend_only). __tests__/browsePaging.test.ts pins both.
+  q = q.order('status_effective');
+  if (query.sort === 'deadline') q = q.order('deadline_date', { ascending: true, nullsFirst: false });
+  if (query.sort === 'tier')     q = q.order('award_value_tier', { ascending: true, nullsFirst: false });
+  if (query.sort === 'name') {
+    q = q.order(query.lang === 'th' ? 'scholarship_name_th' : 'scholarship_name_en', { ascending: true, nullsFirst: false });
+  }
+  // A unique last key: without one, rows could repeat or vanish between pages.
+  const { data, count, error } = await q
+    .order('scholarship_id')
+    .range(query.offset, query.offset + BROWSE_PAGE_SIZE - 1);
+
   // Throwing keeps a failed fetch OUT of the cache, so the next request retries
-  // instead of serving an empty list for an hour.
+  // instead of serving an empty list.
   if (error) throw new Error(`browse list: ${error.message}`);
-  return (data ?? []) as unknown as TdScholarship[];
+  return { items: (data ?? []) as unknown as TdScholarship[], total: count ?? 0 };
 }
 
-const cachedBrowseList = unstable_cache(fetchBrowseList, ['browse-scholarships-v1'], {
-  tags: [BROWSE_LIST_TAG],
-  revalidate: BROWSE_REVALIDATE_SECONDS,
-});
+const cachedFirstPage = unstable_cache(
+  () => fetchBrowsePage(DEFAULT_BROWSE_QUERY),
+  ['browse-scholarships-v2'],
+  { tags: [BROWSE_LIST_TAG], revalidate: BROWSE_REVALIDATE_SECONDS },
+);
 
 /**
- * For the server page. Never throws: on failure it returns [] and the page's
- * client half fetches the list itself (with a timeout and a retry button).
+ * For the server page. Never throws: on failure it returns null and the page's
+ * client half asks the API itself (with a timeout and a retry button).
  */
-export async function getBrowseList(): Promise<TdScholarship[]> {
+export async function getFirstBrowsePage(): Promise<BrowsePage | null> {
   try {
-    return await cachedBrowseList();
+    return await cachedFirstPage();
   } catch (e) {
     console.error('[scholarships] server fetch failed, client will retry:', e instanceof Error ? e.message : e);
-    return [];
+    return null;
   }
 }
 

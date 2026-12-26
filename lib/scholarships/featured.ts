@@ -22,7 +22,7 @@
  * with international awards — Stanford, ETH Zurich, CUHK, Chevening — because full-ride
  * scholarships in this corpus are overwhelmingly foreign (451 of 518 displayed rows are
  * `International (open to Thais)`), and six foreign universities under the heading
- * ทุนแนะนำ, on a site whose eyebrow reads ทุนการศึกษาไทย, is the wrong first impression.
+ * ทุนแนะนำ, on a site whose eyebrow reads ทุนสำหรับนักเรียนไทย, is the wrong first impression.
  * That ordering is a product decision confirmed by the project owner on 2026-08-23, so it
  * is kept — demoted below deadline rather than dropped. Urgency leads; among scholarships
  * closing on the same day, Thai funders come first. Four of the current candidates share

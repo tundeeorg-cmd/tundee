@@ -76,7 +76,7 @@ const SECTIONS = {
     ],
   },
   en: {
-    title:   'TunDee — Find Thai Scholarships',
+    title:   'TunDee — Scholarships for Thai Students',
     draft:   'Draft — under legal review, not final',
     version: `Version ${POLICY_VERSION} · Last updated: 4 October 2026`,
     footerNote: '© 2026 TunDee · Made for every Thai student · Scholarship data last updated: June 2026',

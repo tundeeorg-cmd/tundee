@@ -112,7 +112,9 @@ export default function StudentsLanding({ src }: { src: string }) {
           className="mt-5 text-white/40 text-xs text-center"
           style={{ fontFamily: 'Sarabun, sans-serif' }}
         >
-          ฟรีสำหรับนักเรียนเสมอ&nbsp;•&nbsp;แสดงเฉพาะทุนจริงที่ตรวจสอบแล้ว
+          ฟรีสำหรับนักเรียนเสมอ
+          <br />
+          รวบรวมจากหลายแหล่ง โปรดตรวจสอบรายละเอียดกับผู้ให้ทุนก่อนสมัคร
         </p>
       </section>
 

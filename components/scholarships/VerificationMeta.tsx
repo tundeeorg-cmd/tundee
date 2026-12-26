@@ -35,6 +35,8 @@ interface Props {
    */
   variant?: 'card' | 'full';
   className?: string;
+  /** Nobody checked this one, so its date is when it was collected, not "last checked". */
+  autoExtracted?: boolean;
 }
 
 export default function VerificationMeta({
@@ -46,6 +48,7 @@ export default function VerificationMeta({
   lang,
   variant = 'card',
   className = '',
+  autoExtracted = false,
 }: Props) {
   const th = lang === 'th';
   const checked = formatVerifiedDate(lastVerified, lang);
@@ -73,7 +76,9 @@ export default function VerificationMeta({
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${className}`}>
       {checked && (
         <span className="text-[11px] text-subtle">
-          {th ? `ตรวจสอบล่าสุด ${checked}` : `Last checked ${checked}`}
+          {autoExtracted
+            ? (th ? `ข้อมูล ณ ${checked}` : `Data as of ${checked}`)
+            : (th ? `ตรวจสอบล่าสุด ${checked}` : `Last checked ${checked}`)}
         </span>
       )}
       {link && linkText && (

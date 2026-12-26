@@ -42,14 +42,10 @@ export default function HealthPage() {
       });
 
     // ── Check 3: OG image ────────────────────────────────────────────────────
-    fetch('/og-image.svg', { method: 'HEAD' })
+    fetch('/og-image.png', { method: 'HEAD' })
       .then(r => {
-        if (r.ok) update(3, 'ok', 'og-image.svg exists');
-        else
-          fetch('/og-image.png', { method: 'HEAD' }).then(r2 => {
-            if (r2.ok) update(3, 'ok', 'og-image.png exists');
-            else update(3, 'error', 'Neither og-image.svg nor og-image.png found');
-          }).catch(() => update(3, 'error', 'OG image not found'));
+        if (r.ok) update(3, 'ok', 'og-image.png exists');
+        else update(3, 'error', 'og-image.png not found');
       })
       .catch(() => update(3, 'error', 'OG image fetch failed'));
 

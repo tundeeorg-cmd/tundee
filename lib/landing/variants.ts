@@ -47,7 +47,7 @@ const DEFAULT_COPY: LandingCopy = {
     [
       // "ทุน 404 รายการ", or "ทุนกว่า 200 รายการ" when the count is unavailable.
       count && count > 0 ? `ทุน ${scholarshipCountLabel(count, 'th')} รายการ` : `ทุน${scholarshipCountLabel(null, 'th')} รายการ`,
-      'ตรวจสอบแหล่งที่มาทุกทุน',
+      'รวบรวมจากหลายแหล่ง โปรดตรวจสอบรายละเอียดกับผู้ให้ทุนก่อนสมัคร',
       'ไม่มีค่าใช้จ่าย',
     ].filter(Boolean).join(' · '),
 };

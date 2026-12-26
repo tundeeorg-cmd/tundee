@@ -22,7 +22,7 @@ export default function HeroSection({ scholarshipCount }: Props) {
             className={`text-sm font-semibold uppercase text-label-accent mb-5 ${th ? '' : 'tracking-[0.08em]'}`}
             style={{ fontFamily: 'var(--font-lato), Lato, sans-serif' }}
           >
-            {th ? 'ทุนการศึกษาไทย' : 'Thai Scholarships'}
+            {th ? 'ทุนสำหรับนักเรียนไทย' : 'Scholarships for Thai students'}
           </p>
 
           {/* Heading */}
@@ -57,8 +57,8 @@ export default function HeroSection({ scholarshipCount }: Props) {
             {/* Live count (lib/scholarships/counts.ts). When it is unavailable the
                 label falls back to the floor ("กว่า 200"), never 0 or an old figure. */}
             {th
-              ? `รวมทุนการศึกษาไทย ${scholarshipCountLabel(scholarshipCount, 'th')} ทุน จับคู่ตรงตามโปรไฟล์ของคุณ ฟรีตลอด`
-              : `${scholarshipCountLabel(scholarshipCount, 'en')} Thai scholarships, matched to your profile. Always free.`}
+              ? `รวมทุนสำหรับนักเรียนไทย ${scholarshipCountLabel(scholarshipCount, 'th')} ทุน จับคู่ตรงตามโปรไฟล์ของคุณ ฟรีตลอด`
+              : `${scholarshipCountLabel(scholarshipCount, 'en')} scholarships for Thai students, matched to your profile. Always free.`}
           </p>
 
           {/* CTAs */}

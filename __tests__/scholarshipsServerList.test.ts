@@ -4,7 +4,7 @@
  * skeletons, 268 KB of gzipped JS in front of a 0.3–0.9 s query.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TD_BROWSE_COLUMNS, BROWSE_FETCH_TIMEOUT_MS } from '@/lib/tdScholarships/browseList';
 
@@ -34,21 +34,19 @@ describe('the column list did not change when it moved', () => {
     ]);
   });
 
-  it('server and browser fallback use the same list, filter and order', () => {
-    for (const src of [LIB, CLIENT]) {
-      expect(src).toContain(".select(TD_BROWSE_COLUMNS.join(', '))");
-      expect(src).toContain(".in('status_effective', [...PUBLIC_STATUSES])");
-      expect(src).toContain(".order('scholarship_name_en')");
+  it('browse and matching read the same columns', () => {
+    for (const src of [LIB, read('lib/tdScholarships/matchCatalogue.ts')]) {
+      expect(src).toContain("TD_BROWSE_COLUMNS.join(', ')");
     }
   });
 });
 
 describe('the server page', () => {
-  it('is a server component that passes the list in, cached for 30 min', () => {
+  it('is a server component that passes the first page in, cached for 30 min', () => {
     expect(PAGE).not.toContain("'use client'");
     expect(PAGE).toContain('export const revalidate = 1800;');
-    expect(PAGE).toContain('<ScholarshipsClient initialScholarships={scholarships} />');
-    expect(LIB).toContain('unstable_cache(fetchBrowseList');
+    expect(PAGE).toContain('<ScholarshipsClient initialPage={await getFirstBrowsePage()} />');
+    expect(LIB).toContain('unstable_cache(');
   });
 
   it('never reads cookies or the session, so it stays cacheable and never waits on auth', () => {
@@ -69,18 +67,18 @@ describe('the browser half', () => {
     expect(read('lib/tdScholarships/browseColumns.ts')).not.toMatch(/^import /m);
   });
 
-  it('starts with the server list and fetches only if it is empty', () => {
-    expect(CLIENT).toContain('useState<TdScholarship[]>(initialScholarships)');
-    expect(CLIENT).toContain('useState(initialScholarships.length === 0)');
-    expect(CLIENT).toContain('if (initialScholarships.length === 0) void loadScholarships();');
-    expect(existsSync(join(ROOT, 'app/scholarships/ScholarshipsClient.tsx'))).toBe(true);
+  it('starts with the server page and never downloads the catalogue', () => {
+    expect(CLIENT).toContain('initialPage ?? { items: [], total: 0 }');
+    expect(CLIENT).toContain('useState(initialPage === null)');
+    expect(CLIENT).not.toContain("from('td_scholarships')");
+    expect(read('components/start/StartBrowse.tsx')).not.toContain("from('td_scholarships')");
   });
 
   it('cannot show an endless skeleton: a timeout, then an error with a retry', () => {
     expect(BROWSE_FETCH_TIMEOUT_MS).toBeLessThanOrEqual(8_000);
-    expect(CLIENT).toContain('.abortSignal(timeout.signal)');
+    expect(CLIENT).toContain('signal: request.signal');
     expect(CLIENT).toContain(') : tdLoadError ? (');
-    expect(CLIENT).toContain('onClick={() => void loadScholarships()}');
+    expect(CLIENT).toContain('onClick={() => void loadBrowse(0)}');
   });
 });
 

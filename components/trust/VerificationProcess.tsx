@@ -1,31 +1,14 @@
 'use client';
 
 /**
- * "ทุนแต่ละทุนผ่านการตรวจสอบอย่างไร" — the process behind the data, in three steps.
+ * "ข้อมูลทุนมาจากไหน" — where the listings come from, in three steps.
  *
- * The point of this section is that a visitor can see a real human process rather than
- * being asked to trust a claim. That only works if the steps describe what actually
- * happens, so the wording is worth more scrutiny than ordinary copy.
+ * It used to describe how every scholarship is checked before going live. Most listings
+ * are collected automatically and not yet checked by the team, so that was not true of
+ * most of the page. Each step below can be confirmed by looking at the site.
  *
- * Step 2 is not the brief's wording, and the difference is deliberate. As written it
- * said "ตรวจสอบเงื่อนไขและวันปิดรับโดยคนจริงก่อนขึ้นเว็บ" — every scholarship checked by a
- * person before going live. Measured 30 Aug 2026, of the 491 displayed: 410 are
- * Auto-extracted, 76 verified, 5 in review. The claim was true of 15% of the page.
- *
- * What is true, and is a stronger signal anyway, is the withholding: 1,084 of the 1,575
- * scholarships collected are held back because their closing date or conditions could not
- * be resolved. A site that shows everything it has is easy; one that shows two thirds
- * fewer than it holds is making a choice a scam site would not make. So step 2 now
- * describes that, and can be checked against the database by anyone who asks.
- *
- * Thai copy is verbatim from the brief. English is a faithful translation of the same
- * claims, because /about renders in both languages.
- *
- * Colour lives in className, not in the inline style. The rest of this page sets
- * `style={{ color: '#0A2342' }}` alongside `className="dark:text-[...]"`, and the inline
- * declaration wins — so those headings compute to near-black navy on the near-black navy
- * dark background and are effectively invisible. Matching the site's colour system means
- * matching the intent, not reproducing that.
+ * Colour lives in className, not in the inline style: an inline colour would win over
+ * the dark-mode class and leave the heading navy on navy.
  */
 
 import { useLang } from '@/lib/LanguageContext';
@@ -39,18 +22,18 @@ interface Step {
 export const VERIFICATION_STEPS: readonly Step[] = [
   {
     num: '01',
-    th: 'รวบรวมจากประกาศทางการของผู้ให้ทุนโดยตรง',
-    en: 'Collected from funders’ own official announcements.',
+    th: 'รวบรวมจากหลายแหล่ง',
+    en: 'Gathered from many sources.',
   },
   {
     num: '02',
-    th: 'ตรวจสอบวันปิดรับและเงื่อนไขก่อนขึ้นเว็บ ทุนที่ข้อมูลไม่ครบจะไม่ถูกแสดง',
-    en: 'Closing dates and conditions are checked before a scholarship goes live. Those with incomplete information are not shown.',
+    th: 'ทุนที่รวบรวมข้อมูลอัตโนมัติและยังไม่ได้ตรวจสอบโดยทีมงานจะมีป้ายกำกับไว้',
+    en: 'Listings collected automatically and not yet checked by our team are labelled.',
   },
   {
     num: '03',
-    th: 'ทบทวนซ้ำเป็นระยะ ทุนที่ปิดรับแล้วจะถูกนำออก',
-    en: 'Reviewed again periodically. Scholarships that have closed are removed.',
+    th: 'ทุนที่ปิดรับแล้วจะไม่ถูกแสดง โปรดตรวจสอบรายละเอียดกับผู้ให้ทุนก่อนสมัคร',
+    en: 'Scholarships that have closed are not shown. Please confirm the details with the funder before you apply.',
   },
 ] as const;
 
@@ -74,13 +57,13 @@ export default function VerificationProcess() {
             fontFamily: 'var(--font-lato), Lato, system-ui, sans-serif',
           }}
         >
-          {th ? 'การตรวจสอบ' : 'VERIFICATION'}
+          {th ? 'ที่มาของข้อมูล' : 'OUR DATA'}
         </p>
         <h2
           style={{ fontSize: '2rem', fontWeight: 300, fontFamily: face }}
           className="mb-10 text-[#0A2342] dark:text-[#E8EDF5]"
         >
-          {th ? 'ทุนแต่ละทุนผ่านการตรวจสอบอย่างไร' : 'How each scholarship is checked'}
+          {th ? 'ข้อมูลทุนมาจากไหน' : 'Where our scholarship data comes from'}
         </h2>
 
         <ol className="divide-y divide-[#E8ECF2] dark:divide-[#1A2E4A]">

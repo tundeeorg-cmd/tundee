@@ -16,7 +16,7 @@ export const OPEN_STATUSES: ReadonlySet<string> = new Set(['Closing Soon', 'Open
 
 export type LevelChip = 'high_school' | 'undergraduate' | 'postgraduate';
 
-const LEVEL_CHIP: Record<LevelChip, readonly string[]> = {
+export const LEVEL_CHIP: Record<LevelChip, readonly string[]> = {
   high_school:   ['High school'],
   undergraduate: ['Undergraduate'],
   postgraduate:  ["Master's", 'PhD'],

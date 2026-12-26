@@ -29,11 +29,11 @@ describe('one public display rule', () => {
     expect(sql).not.toMatch(/security definer/i);
   });
 
-  it('counts, Browse (server and client) and Admin use the shared rule, not verification', () => {
+  it('counts, Browse, matching and Admin use the shared rule, not verification', () => {
     expect(read('lib/scholarships/counts.ts')).toContain("db.rpc('get_public_scholarship_stats')");
     expect(read('lib/scholarships/counts.ts')).toContain(".in('status_effective', [...PUBLIC_STATUSES])");
-    expect(read('lib/tdScholarships/browseList.ts')).toContain(".in('status_effective', [...PUBLIC_STATUSES])");
-    expect(read('app/scholarships/ScholarshipsClient.tsx')).toContain(".in('status_effective', [...PUBLIC_STATUSES])");
+    expect(read('lib/tdScholarships/browseList.ts')).toContain("[...PUBLIC_STATUSES]");
+    expect(read('lib/tdScholarships/matchCatalogue.ts')).toContain(".in('status_effective', [...PUBLIC_STATUSES])");
     expect(read('app/admin/page.tsx')).toContain('isPubliclyDisplayed(r.status_effective)');
   });
 });
@@ -87,5 +87,31 @@ describe('count copy', () => {
     for (const p of ['components/HeroSection.tsx', 'components/StatsBar.tsx', 'lib/translations.ts', 'app/about/AboutContent.tsx']) {
       expect(read(p), p).not.toMatch(/\b(233|166|404)\s*(ทุน|scholarships|ผู้ให้ทุน|funders)/);
     }
+  });
+});
+
+describe('public wording', () => {
+  it('says "ทุนสำหรับนักเรียนไทย"; the old phrase stays in the search keywords only', () => {
+    for (const p of ['components/HeroSection.tsx', 'app/about/AboutContent.tsx', 'app/about/page.tsx', 'public/og-image.svg']) {
+      expect(readFileSync(p, 'utf8'), p).not.toContain('ทุนการศึกษาไทย');
+    }
+    const layout = readFileSync('app/layout.tsx', 'utf8');
+    expect(layout.split('ทุนการศึกษาไทย')).toHaveLength(2);
+    expect(layout).toMatch(/keywords: \[[^\]]*'ทุนการศึกษาไทย'/);
+  });
+
+  it('never says that every listing is checked', () => {
+    for (const p of ['app/about/AboutContent.tsx', 'app/guide/content.ts', 'app/terms/page.tsx', 'components/trust/VerificationProcess.tsx', 'app/students/page.tsx', 'app/students/StudentsLanding.tsx', 'README.md']) {
+      const src = readFileSync(p, 'utf8');
+      expect(src, p).not.toMatch(/ทุกทุน[^']*ตรวจสอบโดยทีมงาน|ทุกทุนในระบบถูกตรวจสอบ|รวบรวมและตรวจสอบ|Every scholarship (on TunDee )?is (checked|verified)|compiles and verifies|Team-checked|ทุนจริงที่ตรวจสอบแล้ว|human-verified|[Vv]erified-only/);
+    }
+  });
+
+  it('the main share image is a 1200×630 PNG, and carries no scholarship count', () => {
+    const png = readFileSync('public/og-image.png');
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    expect(readFileSync('app/layout.tsx', 'utf8')).not.toContain('og-image.svg');
+    expect(readFileSync('public/og-image.svg', 'utf8')).not.toMatch(/>[^<]*\d+\+[^<]*</);
   });
 });

@@ -21,9 +21,9 @@ with a plain-language explanation of why each one matched. Matching is
 personalised: a student from Khon Kaen with a 3.2 GPA sees a different ranked
 list than one from Bangkok with a 3.8 GPA.
 
-All scholarships are human-verified before they appear in any results. No
-unconfirmed listing, expired deadline, or unreviewed record is ever shown to
-students.
+Listings are gathered from many sources, and many are collected automatically.
+Those not yet checked by the team are labelled, and students are asked to confirm
+the details with the funder before applying. Closed scholarships are not shown.
 
 ---
 
@@ -39,14 +39,14 @@ students.
   adjusts recommendation rates for rural and low-income students so that
   qualified students from northeastern provinces receive fair visibility
   relative to Bangkok students.
-- **Verified-only data** — a `review_status = 'verified'` gate enforced by
-  both the import pipeline and Row Level Security means no unverified
-  scholarship is ever visible.
+- **Labelled data** — listings collected automatically and not yet checked by the
+  team say so on the card and the detail page. `verification_status` drives the
+  label; it does not gate visibility.
 - **Application checklist and tracker** — step-by-step guidance for each
   scholarship, with progress saved per user.
 - **Bilingual** — all UI and scholarship data available in Thai and English.
-- **Admin import** — CSV/XLSX upload from Google Sheets with dry-run preview,
-  idempotent upsert, and a verified-only filter.
+- **Admin import** — CSV/XLSX upload from Google Sheets with dry-run preview
+  and idempotent upsert.
 
 ---
 
@@ -106,17 +106,19 @@ subgroup analysis).
 
 ---
 
-### Scholarship list: server-rendered and cached
+### Scholarship list: searched and paged on the server
 
-`/scholarships` is a server page (`app/scholarships/page.tsx`) that fetches every displayed
-scholarship with the anon key (`lib/tdScholarships/browseList.ts`, cached for an hour) and
-passes it to the interactive half (`ScholarshipsClient.tsx`), so the first paint already has
-cards and nothing waits on sign-in. The list is **not paginated on purpose**: it is ~240 rows /
-37 KB gzipped, and search, filters, sorting and the recommender all run over the full list in
-the browser. The cache is cleared early by the nightly status cron and by the admin
-edit/bulk/import routes (`revalidateBrowseList()`). If the server fetch ever fails, the browser
-fetches the list itself with an 8-second timeout and shows "โหลดรายการทุนไม่สำเร็จ" with a retry
-button rather than an endless skeleton.
+The catalogue is larger than the 1,000 rows Supabase returns per response, so the browser never
+holds all of it. `/scholarships` is a server page that renders the first 24 cards
+(`lib/tdScholarships/browseList.ts`, anon key, cached for 30 minutes). Search, filters, sorting and
+"ดูทุนเพิ่มเติม" ask `GET /api/scholarships/browse` for one page at a time; the search on `/start`
+uses the same endpoint. The matches tab calls `GET /api/matches`, which ranks the whole catalogue on
+the server. The cache is cleared early by the nightly status cron and by the admin edit/bulk/import
+routes (`revalidateBrowseList()`). If a request fails, the page shows "โหลดรายการทุนไม่สำเร็จ" with a
+retry button rather than an endless skeleton.
+
+Any other query that can match more than 1,000 rows must go through `fetchAllRows()`
+(`lib/supabase/fetchAll.ts`): the cap is silent.
 
 ## Getting Started
 
@@ -441,13 +443,6 @@ a real status or the dates become concrete.
 
 **Deleted columns** (dropped by migration v4, no longer in DB):
 `application_open_date`.
-
----
-
-## Author
-
-**Jenissa Vichiansin**  
-International School Bangkok
 
 ---
 

@@ -21,6 +21,8 @@ export const START_CARD_COLUMNS = [
   'status', 'status_effective', 'application_url', 'application_link',
   'source_url', 'last_verified',
   'is_displayed',
+  // Drives the "collected automatically" label on the card.
+  'verification_status',
 ] as const;
 
 export const START_CARD_SELECT = START_CARD_COLUMNS.join(', ');

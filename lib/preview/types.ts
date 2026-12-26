@@ -115,6 +115,8 @@ export interface PreviewMatchCard {
    * outcome this exists for.
    */
   apply_url: string | null;
+  /** Collected by a program and not yet confirmed by a person: the card says so. */
+  auto_extracted: boolean;
   /** Thai "why you match" sentence straight from the recommender. */
   explanation: string;
   reasons: string[];

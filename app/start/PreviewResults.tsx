@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { formatUserDate } from '@/lib/formatDate';
+import AutoExtractedNote from '@/components/scholarships/AutoExtractedNote';
 import { getDeadlineInfo } from '@/lib/deadline';
 import { trackMatcherCompleted, trackPreviewResults } from '@/lib/adTracking';
 import { WhyFreeCondensed } from '@/components/trust/WhyTunDeeIsFree';
@@ -96,6 +97,8 @@ function MatchCard({ card, onApply }: { card: PreviewMatchCard; onApply: (c: Pre
           </span>
         </div>
       </div>
+
+      {card.auto_extracted && <AutoExtractedNote lang="th" className="mt-3" />}
 
       {/* mt-auto: in the two-column grid the why-box and buttons line up at the bottom. */}
       <div className="mt-auto pt-3" />
@@ -287,7 +290,7 @@ export default function PreviewResults({
         <p className="text-sm text-muted mt-1.5" style={th}>
           {results.broadened
             ? 'ลองดูทุนเหล่านี้ก่อน — หลายทุนผ่อนปรนเรื่องเกรด และมีทุนใหม่เพิ่มเข้ามาทุกสัปดาห์'
-            : 'ตรวจสอบโดยทีมงาน · ไม่มีทุนหมดอายุ'}
+            : 'รวบรวมจากหลายแหล่ง โปรดตรวจสอบรายละเอียดกับผู้ให้ทุนก่อนสมัคร'}
         </p>
       </div>
 
