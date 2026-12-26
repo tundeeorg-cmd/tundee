@@ -266,7 +266,7 @@ export default function PreviewResults({
 
   // What an account actually adds. Looking at scholarships needs none.
   const GATE_BULLETS = [
-    'แจ้งเตือนทาง LINE ก่อนทุนปิดรับ ไม่พลาดแน่นอน',
+    'ดูวันปิดรับของทุนที่บันทึกไว้ในที่เดียว',
     'บันทึกทุนที่สนใจไว้ดูทีหลัง',
     'ติดตามสถานะการสมัครของแต่ละทุน',
   ];

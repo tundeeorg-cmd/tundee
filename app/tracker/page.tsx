@@ -174,14 +174,14 @@ function LineSection({ profile, lang, onUnlink, inApp = false }: { profile: Prof
           </div>
           <div>
             <p className="text-sm font-semibold text-[#1D1D1F] dark:text-white">
-              {lang === 'th' ? 'แจ้งเตือนผ่าน LINE' : 'LINE Reminders'}
+              {lang === 'th' ? 'บัญชี LINE' : 'LINE account'}
             </p>
             <p className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">
               {linked
-                ? (lang === 'th' ? 'เชื่อมต่อแล้ว — จะส่งแจ้งเตือน 14 และ 1 วันก่อนหมดเขต' : 'Connected — reminders sent 14 and 1 day before deadline')
+                ? (lang === 'th' ? 'เชื่อมต่อแล้ว — โปรดตรวจสอบวันปิดรับสมัครด้วยตนเอง' : 'Connected — please check deadlines yourself')
                 : blocked
                   ? (lang === 'th' ? LINE_BLOCKED_COPY.th : LINE_BLOCKED_COPY.en)
-                  : (lang === 'th' ? 'เชื่อมต่อ LINE เพื่อรับแจ้งเตือนก่อนหมดเขตสมัคร' : 'Connect LINE to receive deadline reminders')}
+                  : (lang === 'th' ? 'เชื่อมต่อบัญชี LINE กับทุนดี' : 'Connect your LINE account to TunDee')}
             </p>
           </div>
         </div>
@@ -470,7 +470,7 @@ function TrackedCard({
             className="rounded focus:outline-none focus:ring-2 focus:ring-[#1B3A6B]"
           />
           <span className="text-xs text-[#6E6E73] dark:text-[#8E8E93]">
-            {lang === 'th' ? 'แจ้งเตือน LINE ก่อนหมดเขต' : 'LINE deadline reminder'}
+            {lang === 'th' ? 'ยินดีรับข้อความทาง LINE เกี่ยวกับทุนนี้' : 'OK to message me on LINE about this scholarship'}
           </span>
         </label>
       )}

@@ -57,7 +57,7 @@ describe('/tracker reminder lines', () => {
   const TRACKER = read('app/tracker/page.tsx');
 
   it('the per-card LINE checkbox appears only when LINE is connected', () => {
-    expect(TRACKER).toMatch(/\{reminders\.lineLinked && \(\s*<label[\s\S]*?แจ้งเตือน LINE ก่อนหมดเขต/);
+    expect(TRACKER).toMatch(/\{reminders\.lineLinked && \(\s*<label[\s\S]*?ยินดีรับข้อความทาง LINE เกี่ยวกับทุนนี้/);
   });
 
   it('email is never promised: the page asks students to check the date themselves', () => {
@@ -77,17 +77,16 @@ describe('/tracker reminder lines', () => {
 const STUDENT_COPY = [
   'app/start/PreviewResults.tsx', 'app/auth/AuthForm.tsx', 'app/guide/content.ts', 'app/tracker/page.tsx',
   'app/scholarships/td/[id]/page.tsx', 'components/TdScholarshipCard.tsx', 'components/tracker/GuestSaveSheet.tsx',
-  'components/tracker/PendingSaveResolver.tsx', 'lib/auth/authHeading.ts', 'lib/translations.ts', 'lib/email/authEmails.ts',
+  'components/tracker/PendingSaveResolver.tsx', 'lib/auth/authHeading.ts', 'lib/translations.ts', 'lib/email/authEmails.ts', 'lib/line/survey.ts',
 ];
 
-describe('no reminder is promised while the email job does not deliver', () => {
+describe('no reminder is promised until delivery is confirmed, by email or LINE', () => {
   it('in Thai or English', () => {
     for (const p of STUDENT_COPY) {
       // The roadmap in translations.ts is not shown on any page.
-      const src = read(p).replace(/roadmap: \[[\s\S]*?\],/, '')
-        .split('\n').filter(line => !line.includes('LINE')).join('\n'); // LINE is a separate channel
-      expect(src, p).not.toMatch(/เราจะ(แจ้ง)?เตือน|รับ(การ)?แจ้งเตือนก่อน|เพื่อ(เริ่ม)?รับ(การ)?แจ้งเตือน|เตือนวันปิดรับ|ส่งอีเมลเตือน|ส่งการแจ้งเตือน/);
-      expect(src, p).not.toMatch(/we('|\\')?(ll| will) (remind|email) you|get reminded|get a reminder|deadline reminders will|receiving reminders|receive deadline reminders\./i);
+      const src = read(p).replace(/roadmap: \[[\s\S]*?\],/, '');
+      expect(src, p).not.toMatch(/เราจะ(แจ้ง)?เตือน|รับ(การ)?แจ้งเตือนก่อน|เพื่อ(เริ่ม)?รับ(การ)?แจ้งเตือน|เตือนวันปิดรับ|ส่งอีเมลเตือน|จะเตือนล่วงหน้า|ส่งแจ้งเตือน 14|แจ้งเตือนทาง LINE ก่อน|ส่งการแจ้งเตือน/);
+      expect(src, p).not.toMatch(/we('|\\')?(ll| will) (remind|email) you|get reminded|get a reminder|deadline reminders will|receiving reminders|reminders sent|you'll get a message|receive deadline reminders\./i);
     }
   });
 });

@@ -227,8 +227,8 @@ export const STEPS: StepSection[] = [
         en: "Add a personal note — for example, which document you're still missing, or when you asked a teacher for a recommendation letter.",
       },
       {
-        th: 'เปิดสวิตช์ "แจ้งเตือน LINE ก่อนหมดเขต" บนทุนที่คุณจริงจัง เพื่อรับข้อความเตือนล่วงหน้า 14 วันและ 1 วันก่อนปิดรับ (ต้องเชื่อมต่อบัญชี LINE ก่อน ดูหัวข้อ "การแจ้งเตือน" ด้านล่าง)',
-        en: 'Turn on "LINE deadline reminder" for scholarships you\'re serious about, to get a message 14 days and 1 day before the deadline (you\'ll need to connect your LINE account first — see "Notifications" below).',
+        th: 'ดูวันปิดรับบนการ์ดของแต่ละทุน แล้วตรวจสอบกับเว็บไซต์ของผู้ให้ทุนด้วยตนเองอีกครั้ง เพราะวันอาจเปลี่ยนแปลงได้',
+        en: "Check the deadline on each card, then confirm it on the funder's website yourself, because dates can change.",
       },
       {
         th: 'กดปุ่ม "สมัครทุน" เมื่อพร้อมยื่นใบสมัครจริงบนเว็บไซต์ของผู้ให้ทุน',
@@ -265,8 +265,8 @@ export const NOTIFICATIONS = {
   id: 'notifications',
   heading: { th: 'การแจ้งเตือน', en: 'Notifications' } as Bi,
   body: {
-    th: 'เชื่อมต่อบัญชี LINE ของคุณเพื่อรับข้อความเตือนก่อนวันปิดรับสมัคร ไปที่หน้า "ติดตาม" แล้วกดปุ่ม "เชื่อมต่อ LINE" ในการ์ด "แจ้งเตือนผ่าน LINE" ระบบจะพาไปยืนยันตัวตนผ่านแอป LINE เมื่อเชื่อมต่อสำเร็จ ให้เปิดสวิตช์ "แจ้งเตือน LINE ก่อนหมดเขต" บนทุนแต่ละทุนที่ต้องการรับแจ้งเตือน คุณจะได้รับข้อความ 14 วัน และ 1 วัน ก่อนวันปิดรับสมัคร',
-    en: 'Connect your LINE account to get a message before a scholarship\'s deadline. Go to the "Tracker" page and tap "Connect LINE" on the "LINE Reminders" card. You\'ll be taken to LINE to authorize the connection. Once connected, turn on the "LINE deadline reminder" switch on each scholarship you want reminders for. You\'ll get a message 14 days and 1 day before the deadline.',
+    th: 'โปรดตรวจสอบวันปิดรับสมัครด้วยตนเอง ระบบแจ้งเตือนกำลังปรับปรุง หน้า "ติดตาม" แสดงวันปิดรับของทุนที่คุณบันทึกไว้ เราแนะนำให้เข้ามาดูสัปดาห์ละครั้ง และจดวันสำคัญไว้ในปฏิทินของคุณ',
+    en: 'Please check deadlines yourself. Reminders are being improved. The "Tracker" page shows the deadline of every scholarship you have saved. We suggest looking once a week, and putting the important dates in your own calendar.',
   } as Bi,
 };
 
