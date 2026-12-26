@@ -15,17 +15,18 @@ import { getStartCards } from '@/lib/scholarships/startBrowse';
 import { anonRandomizationEnabled } from '@/lib/research/anonAssignment';
 import { resolveLandingVariant } from '@/lib/landing/variants';
 import { anonStudyOffered } from '@/lib/research/startEligibility';
+import { SHARE_IMAGE } from '@/lib/social/shareImage';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 
-// The opengraph-image.tsx in this directory is auto-resolved by Next.js for
-// og:image. We declare the other tags here.
+// A page that sets openGraph replaces the site-wide block, image included, so the
+// main share image is named here.
 
 const SITE_URL = 'https://www.tundee.org';
 
 export const metadata: Metadata = {
   title: 'หาทุนการศึกษาที่คุณมีสิทธิ์ ใน 2 นาที | TunDee',
   description:
-    'TunDee ใช้ AI ช่วยค้นหา จัดอันดับ และแนะแนวคุณผ่านทุกทุนที่คุณมีสิทธิ์สมัคร ฟรีทั้งหมด ไม่มีโฆษณา ไม่มีข้อมูลหมดอายุ',
+    'TunDee ใช้ AI ช่วยค้นหา จัดอันดับ และแนะแนวคุณผ่านทุกทุนที่คุณมีสิทธิ์สมัคร ฟรีทั้งหมด ไม่มีโฆษณา',
   metadataBase: new URL(SITE_URL),
   // Ad-only landing page — keep it out of search results, but let crawlers
   // follow its links (e.g. to /auth) so it doesn't compete with the main site.
@@ -38,15 +39,16 @@ export const metadata: Metadata = {
     type: 'website',
     url: `${SITE_URL}/start`,
     title: 'หาทุนการศึกษาที่คุณมีสิทธิ์ ใน 2 นาที',
-    description: 'ฟรีทั้งหมด ไม่มีโฆษณา ไม่มีข้อมูลหมดอายุ • รวบรวมจากหลายแหล่ง โปรดตรวจสอบรายละเอียดกับผู้ให้ทุนก่อนสมัคร',
+    description: 'ฟรีทั้งหมด ไม่มีโฆษณา • รวบรวมจากหลายแหล่ง โปรดตรวจสอบรายละเอียดกับผู้ให้ทุนก่อนสมัคร',
     siteName: 'TunDee ทุนดี',
     locale: 'th_TH',
-    // og:image is auto-resolved from opengraph-image.tsx (1200×630 PNG)
+    images: [SHARE_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'หาทุนการศึกษาที่คุณมีสิทธิ์ ใน 2 นาที',
     description: 'TunDee ใช้ AI ช่วยค้นหาทุนที่คุณมีสิทธิ์ ฟรีตลอด',
+    images: [SHARE_IMAGE.url],
   },
   alternates: {
     canonical: `${SITE_URL}/start`,

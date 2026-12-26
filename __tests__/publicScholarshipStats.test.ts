@@ -111,7 +111,12 @@ describe('public wording', () => {
     const png = readFileSync('public/og-image.png');
     expect(png.subarray(1, 4).toString()).toBe('PNG');
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
-    expect(readFileSync('app/layout.tsx', 'utf8')).not.toContain('og-image.svg');
+    for (const p of ['app/layout.tsx', 'app/start/page.tsx', 'app/students/page.tsx']) {
+      const src = readFileSync(p, 'utf8');
+      expect(src, p).toMatch(/images:\s+\[SHARE_IMAGE\],/);
+      expect(src, p).toMatch(/images:\s+\[SHARE_IMAGE\.url\],/);
+      expect(src, p).not.toMatch(/og-image\.svg|ไม่มีข้อมูลหมดอายุ/);
+    }
     expect(readFileSync('public/og-image.svg', 'utf8')).not.toMatch(/>[^<]*\d+\+[^<]*</);
   });
 });

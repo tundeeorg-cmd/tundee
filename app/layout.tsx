@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { SHARE_IMAGE } from '@/lib/social/shareImage';
 import { getScholarshipStats } from '@/lib/scholarships/counts';
 import { scholarshipCountLabel } from '@/lib/scholarships/publicRule';
 import { Lato } from 'next/font/google';
@@ -65,13 +66,13 @@ export async function generateMetadata(): Promise<Metadata> {
     siteName: 'TunDee ทุนดี',
     locale: 'th_TH',
     type: 'website',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, type: 'image/png', alt: 'TunDee ทุนสำหรับนักเรียนไทย' }],
+    images: [SHARE_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'ทุนดี (TunDee) ค้นหาทุนสำหรับนักเรียนไทย',
     description: 'รวบรวมทุนสำหรับนักเรียนไทย จับคู่อัตโนมัติ ฟรีตลอด',
-    images: ['/og-image.png'],
+    images: [SHARE_IMAGE.url],
   },
   icons: {
     icon: '/favicon.svg',

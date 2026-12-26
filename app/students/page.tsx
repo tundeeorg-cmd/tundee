@@ -11,11 +11,12 @@
  */
 
 import type { Metadata } from 'next'
+import { SHARE_IMAGE } from '@/lib/social/shareImage'
 import StudentsLanding from './StudentsLanding'
 
 // ── Open Graph + Twitter metadata ─────────────────────────────────────────────
-// The opengraph-image.tsx in this directory is auto-resolved by Next.js for
-// og:image. We declare the other tags here.
+// A page that sets openGraph replaces the site-wide block, image included, so the
+// main share image is named here.
 
 const SITE_URL = 'https://tundee.org'
 
@@ -31,12 +32,13 @@ export const metadata: Metadata = {
     description: 'เช็กฟรีใน 2 นาที ว่าน้องมีสิทธิ์ทุนไหนบ้าง • ฟรีสำหรับนักเรียนเสมอ • รวบรวมจากหลายแหล่ง โปรดตรวจสอบรายละเอียดกับผู้ให้ทุนก่อนสมัคร',
     siteName:    'TunDee ทุนดี',
     locale:      'th_TH',
-    // og:image is auto-resolved from opengraph-image.tsx (1200×630 PNG)
+    images:      [SHARE_IMAGE],
   },
   twitter: {
     card:        'summary_large_image',
     title:       'ทุนดี — ค้นพบทุนการศึกษาที่น้องมีสิทธิ์',
     description: 'เช็กฟรีใน 2 นาที ว่าน้องมีสิทธิ์ทุนไหนบ้าง',
+    images:      [SHARE_IMAGE.url],
   },
   alternates: {
     canonical: `${SITE_URL}/students`,
