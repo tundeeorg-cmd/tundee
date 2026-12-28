@@ -208,7 +208,7 @@ describe('the screen is in the order the brief specifies', () => {
 describe('inside the Facebook webview', () => {
   it('escapes to Chrome on Android and never opens a popup', () => {
     // The decision lives in lib/line/launch, shared with /start's button.
-    expect(FORM).toContain('lineLaunch(startUrl(), iab)');
+    expect(FORM).toContain('lineLaunch(startUrl(), iab, signInPageUrl())');
     expect(read('lib/line/launch.ts')).toContain(`buildEscapeUrl(startUrl, 'android')`);
     expect(FORM).toContain('window.location.href');
     // The call, not the word — the file explains in prose why it never opens one.

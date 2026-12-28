@@ -22,7 +22,7 @@ const THAI = /[฀-๿]/;
 
 const IAB = (over: Partial<InAppBrowserInfo>): InAppBrowserInfo => ({
   isInApp: true, app: 'facebook', googleBlocked: true, lineAppToAppBlocked: true,
-  iosOtherBrowser: false, androidOtherBrowser: false, huaweiBrowser: false, platform: 'ios', ...over,
+  iosOtherBrowser: false, androidOtherBrowser: false, huaweiBrowser: false, safariHandoff: false, platform: 'ios', ...over,
 });
 
 describe('every /auth message has Thai', () => {

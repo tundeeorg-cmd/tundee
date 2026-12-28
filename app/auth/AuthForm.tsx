@@ -606,7 +606,7 @@ export default function AuthForm({ initialIab }: { initialIab: InAppBrowserInfo 
     setMessage(null);
     recordConsent();
 
-    const launch = lineLaunch(startUrl(), iab);
+    const launch = lineLaunch(startUrl(), iab, signInPageUrl());
     // Measured so the in-app fix can be judged: every LINE tap made inside a webview, and
     // the ones that actually try the Chrome hand-off (Android only; a tap, never a load).
     if (iab.isInApp) {
@@ -617,7 +617,7 @@ export default function AuthForm({ initialIab }: { initialIab: InAppBrowserInfo 
     }
     if (launch.kind === 'ios_webview_help') { setIosHelp(true); return; }
     setLineLoading(true);
-    // A Chrome hand-off that goes nowhere must not leave the spinner turning:
+    // A Chrome or Safari hand-off that goes nowhere must not leave the spinner turning:
     // stop it, and offer the copy-link way out (androidLineHelp).
     followLineLaunch(launch.url, (stuck) => {
       setLineLoading(false);
@@ -625,15 +625,22 @@ export default function AuthForm({ initialIab }: { initialIab: InAppBrowserInfo 
     });
   }
 
-  /** iOS fallback: hand them the URL so they can paste it into Safari. */
-  async function copyLink() {
+  /** This page, carrying the /start answers, for opening in Safari or Chrome. */
+  function signInPageUrl(): string {
     const url = new URL(window.location.href);
+    // An error from this browser ("LINE cannot open here") is not true in the next one.
+    url.searchParams.delete('error');
     const preview = guestSession();
     if (preview) url.searchParams.set(PREVIEW_PARAM, preview);
     const intake = intakeId();
     if (intake) url.searchParams.set(INTAKE_PARAM, intake);
+    return url.toString();
+  }
+
+  /** iOS fallback: hand them the URL so they can paste it into Safari. */
+  async function copyLink() {
     try {
-      await navigator.clipboard.writeText(url.toString());
+      await navigator.clipboard.writeText(signInPageUrl());
       // Stays set: the next steps below must still be on screen when they come
       // back to this tab after looking for the Safari / Chrome icon.
       setCopied(true);
