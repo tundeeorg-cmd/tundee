@@ -84,14 +84,18 @@ export default function LineQuickStart({
    * The /auth link, carrying the /start answers in the URL — Safari has none
    * of this browser's cookies, and the answers must survive the switch.
    */
-  async function copyLink() {
+  function signInPageUrl(): string {
     const url = new URL(signupHref, window.location.origin);
     const preview = guestSession();
     if (preview) url.searchParams.set(PREVIEW_PARAM, preview);
     const intake = readStoredIntakeId();
     if (intake) url.searchParams.set(INTAKE_PARAM, intake);
+    return url.toString();
+  }
+
+  async function copyLink() {
     try {
-      await navigator.clipboard.writeText(url.toString());
+      await navigator.clipboard.writeText(signInPageUrl());
       setCopied('yes');
     } catch {
       setCopied('failed');
@@ -113,6 +117,7 @@ export default function LineQuickStart({
         utmCampaign: from.get('utm_campaign'),
       }),
       iab,
+      signInPageUrl(),
     );
 
     // Measured so the in-app fix can be judged: every LINE tap made inside a webview, and

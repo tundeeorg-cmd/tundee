@@ -92,6 +92,22 @@ describe('iPhone browsers other than Safari', () => {
     expect(lineLaunch(start, iab)).toEqual({ kind: 'ios_webview_help' });
   });
 
+  const PAGE = `${ORIGIN}/auth?next=%2Fscholarships&${PREVIEW_PARAM}=ENC`;
+
+  it.each(Object.entries(IOS_OTHER))('%s on iOS 17+: the tap opens the sign-in page in Safari, answers included', (_name, ua) => {
+    expect(lineLaunch(start, inspectUserAgent(ua), PAGE)).toEqual({ kind: 'navigate', url: `x-safari-${PAGE}` });
+  });
+
+  it('iOS 16 has no such scheme, and webviews keep their menu instruction', () => {
+    const ios16 = IOS_OTHER.chrome.replace('OS 18_0', 'OS 16_7');
+    expect(lineLaunch(start, inspectUserAgent(ios16), PAGE)).toEqual({ kind: 'ios_webview_help' });
+    expect(lineLaunch(start, inspectUserAgent(UA.fbIos), PAGE)).toEqual({ kind: 'ios_webview_help' });
+  });
+
+  it('Safari itself never gets the hand-off', () => {
+    expect(lineLaunch(start, inspectUserAgent(UA.safari), PAGE)).toEqual({ kind: 'navigate', url: start });
+  });
+
   it('leaves Safari, Chrome on Android, and the webviews as they were', () => {
     expect(inspectUserAgent(UA.safari).iosOtherBrowser).toBe(false);
     expect(lineLaunch(start, inspectUserAgent(UA.safari)).kind).toBe('navigate');

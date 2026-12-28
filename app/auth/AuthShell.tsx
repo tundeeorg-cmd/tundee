@@ -33,7 +33,7 @@ import ConsentNotice from '@/components/auth/ConsentNotice';
 const THAI = { fontFamily: 'Sarabun, sans-serif' } as const;
 
 const NOT_IN_APP: InAppBrowserInfo = {
-  isInApp: false, app: null, googleBlocked: false, lineAppToAppBlocked: false, iosOtherBrowser: false, androidOtherBrowser: false, huaweiBrowser: false, platform: 'other',
+  isInApp: false, app: null, googleBlocked: false, lineAppToAppBlocked: false, iosOtherBrowser: false, androidOtherBrowser: false, huaweiBrowser: false, safariHandoff: false, platform: 'other',
 };
 
 export default function AuthShell({

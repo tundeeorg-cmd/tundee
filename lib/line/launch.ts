@@ -11,15 +11,17 @@
  * block both, leaving LINE's email + password form, which most Thai students
  * cannot complete. So inside one of those:
  *   • Android: hand the whole flow to Chrome with an intent URL. One tap.
- *   • iOS: Safari cannot be opened programmatically, so show how to get there
- *     instead of starting a flow that is guaranteed to dead-end.
+ *   • iOS webviews: show how to get to Safari instead of starting a flow that
+ *     is guaranteed to dead-end.
+ *   • Chrome and the other iPhone browsers, iOS 17+: open our sign-in page in
+ *     Safari. If that is ignored, the same help appears.
  * LINE's own in-app browser is not blocked; auto login works there.
  */
 
 import { CONSENT_PARAM, CONSENT_VERSION } from '@/lib/consent';
 import { PREVIEW_PARAM } from '@/lib/preview/types';
 import { INTAKE_PARAM } from '@/lib/intake/pendingIntake';
-import { buildEscapeUrl, type InAppBrowserInfo } from '@/lib/browser/inAppBrowser';
+import { buildEscapeUrl, buildSafariUrl, type InAppBrowserInfo } from '@/lib/browser/inAppBrowser';
 
 export interface LineStartContext {
   /** Same-origin path to land on after sign-in. */
@@ -52,8 +54,12 @@ export type LineLaunch =
  * What to do with a tap. Always a same-tab navigation, never window.open:
  * popups are blocked on mobile and inside every webview, and a blocked popup
  * looks like a dead button.
+ *
+ * `signInPageUrl` is the page the copy-link button copies. Safari is sent there
+ * rather than to `startUrl`: iOS opens the LINE app only from a tap inside
+ * Safari, so the student taps LINE once more on that page.
  */
-export function lineLaunch(startUrl: string, iab: InAppBrowserInfo): LineLaunch {
+export function lineLaunch(startUrl: string, iab: InAppBrowserInfo, signInPageUrl?: string): LineLaunch {
   if (!iab.lineAppToAppBlocked) return { kind: 'navigate', url: startUrl };
   // HUAWEI Browser ignores intent:// outright, so it gets Chrome's own URL
   // scheme instead — an experiment (2026-10-05). If that is ignored as well,
@@ -64,6 +70,10 @@ export function lineLaunch(startUrl: string, iab: InAppBrowserInfo): LineLaunch 
   if (iab.platform === 'android') {
     const escape = buildEscapeUrl(startUrl, 'android');
     if (escape) return { kind: 'navigate', url: escape };
+  }
+  if (iab.safariHandoff && signInPageUrl) {
+    const safari = buildSafariUrl(signInPageUrl);
+    if (safari) return { kind: 'navigate', url: safari };
   }
   return { kind: 'ios_webview_help' };
 }
@@ -88,7 +98,7 @@ export function iosLineHelp(iab: InAppBrowserInfo, th: boolean): string {
     : 'To use LINE, tap the ••• at the top right and choose "Open in Safari".';
 }
 
-/** How long a Chrome hand-off gets before the page assumes it went nowhere. */
+/** How long a Chrome or Safari hand-off gets before the page assumes it went nowhere. */
 export const CHROME_HANDOFF_WAIT_MS = 2500;
 
 /**
@@ -96,8 +106,8 @@ export const CHROME_HANDOFF_WAIT_MS = 2500;
  *
  * An https URL is an ordinary navigation: the page goes away, nothing more to do.
  *
- * An app hand-off — Android `intent://`, or `googlechrome://` for HUAWEI
- * Browser (see lineLaunch) — is followed by clicking a
+ * An app hand-off — Android `intent://`, `googlechrome://` for HUAWEI Browser,
+ * or `x-safari-https://` on iPhone (see lineLaunch) — is followed by clicking a
  * real link rather than assigning window.location. Some browsers only honour an
  * app-switching link when it is an actual link activation inside the tap — and
  * some ignore intents altogether: HUAWEI Browser 17 on 2026-10-05 left the
@@ -108,7 +118,7 @@ export const CHROME_HANDOFF_WAIT_MS = 2500;
  * was hidden) — the spinner should stop too, for when the student comes back.
  */
 export function followLineLaunch(url: string, onSettled: (stuck: boolean) => void): void {
-  // Anything but http(s) hands off to another app (intent://, googlechrome://).
+  // Anything but http(s) hands off to another app (intent://, googlechrome://, x-safari-https://).
   if (/^https?:/i.test(url)) {
     window.location.href = url;
     return;

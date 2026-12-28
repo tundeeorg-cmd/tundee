@@ -73,7 +73,12 @@ export interface InAppBrowserInfo {
    * tries Chrome's own googlechrome:// scheme for it instead.
    */
   huaweiBrowser: boolean;
-  /** iOS cannot be escaped programmatically; Android can. */
+  /**
+   * An iPhone browser other than Safari on iOS 17 or later, where the
+   * x-safari-https:// scheme opens a page in Safari. See buildSafariUrl.
+   */
+  safariHandoff: boolean;
+  /** Webviews on iOS cannot be escaped programmatically; Android's can. */
   platform: 'ios' | 'android' | 'other';
 }
 
@@ -85,6 +90,7 @@ const NOT_IN_APP: InAppBrowserInfo = {
   iosOtherBrowser:     false,
   androidOtherBrowser: false,
   huaweiBrowser:       false,
+  safariHandoff:       false,
   platform:            'other',
 };
 
@@ -140,6 +146,12 @@ function detectPlatform(ua: string): 'ios' | 'android' | 'other' {
   return 'other';
 }
 
+/** "CPU iPhone OS 18_0" → 18. Null when the UA does not say. */
+function iosMajor(ua: string): number | null {
+  const m = ua.match(/\bOS (\d+)[._]/);
+  return m ? Number(m[1]) : null;
+}
+
 /** Inspect a user-agent string. Pure, so it can be tested and used server-side. */
 export function inspectUserAgent(ua: string | null | undefined): InAppBrowserInfo {
   if (!ua) return NOT_IN_APP;
@@ -158,6 +170,7 @@ export function inspectUserAgent(ua: string | null | undefined): InAppBrowserInf
     iosOtherBrowser,
     androidOtherBrowser,
     huaweiBrowser: androidOtherBrowser && /HuaweiBrowser\/|HONORBrowser\//.test(ua),
+    safariHandoff: iosOtherBrowser && (iosMajor(ua) ?? 0) >= 17,
     platform,
   };
 }
@@ -208,6 +221,17 @@ export function buildEscapeUrl(
   } catch {
     return null;
   }
+}
+
+/**
+ * A URL that opens an https page in Safari from another iPhone browser (iOS 17+).
+ *
+ * Apple does not document this scheme and a browser may ignore it, so callers
+ * must check whether the page actually left and fall back to the copy-link help
+ * (followLineLaunch does).
+ */
+export function buildSafariUrl(httpsUrl: string): string | null {
+  return /^https:\/\//i.test(httpsUrl) ? `x-safari-${httpsUrl}` : null;
 }
 
 /**
